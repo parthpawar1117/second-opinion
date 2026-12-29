@@ -25,6 +25,11 @@ describe('openPaper', () => {
     expect(r?.paper).toEqual({ id: 'doi:10.1093/nutrit/nuy014', name: 'Coffee & diabetes' })
     expect(r?.page?.blocks.map((b) => b.text)).toEqual(['CONTEXT: Common.', 'RESULTS: Risk fell by 6%.'])
   })
+  it('splits an abstract that keeps its headings inside one paragraph', async () => {
+    const xml = '<ArticleTitle>T</ArticleTitle><AbstractText><b>Background</b>: Old news. <b>Results</b>: Gain of 1.43 kg.</AbstractText>'
+    const r = await openPaper('https://pubmed.ncbi.nlm.nih.gov/1/', async () => xml)
+    expect(r?.page?.blocks.map((b) => b.text)).toEqual(['Background: Old news.', 'Results: Gain of 1.43 kg.'])
+  })
   it('gives the same paper the same id from its DOI page', async () => {
     const crossref = JSON.stringify({ message: { DOI: '10.1093/nutrit/nuy014', title: ['Coffee & diabetes'], abstract: '<jats:p>Risk fell by 6%.</jats:p>' } })
     const r = await openPaper('https://academic.oup.com/x/doi/10.1093/nutrit/nuy014', async () => crossref)

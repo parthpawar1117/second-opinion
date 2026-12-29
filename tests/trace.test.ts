@@ -84,6 +84,17 @@ describe('traceLink', () => {
     const open = web({ [u]: '<p>The WEF expects the displacement of 92 million current jobs, its report said.</p>' })
     expect((await traceLink(u, { ...claim('92 million'), about }, open)).label).toBe('proved')
   })
+  it('uses the page topic when the sentence itself is short', async () => {
+    const u = 'https://openai.com/water'
+    const about = 'Water used by one ChatGPT question is 0.002 mL per query at the data center'
+    const open = web({ [u]: '<title>How much water does AI use?</title><p>We measured each ChatGPT query.</p><p>Every data center was included.</p><p>a</p><p>b</p><p>c</p><p>Median: 0.002 milliliters, a tiny drop.</p>' })
+    expect(await traceLink(u, { ...claim('0.002 mL'), about }, open)).toMatchObject({ label: 'proved', origin: { id: 'openai' } })
+  })
+  it('accepts a long exact number without checking the subject', async () => {
+    const u = 'https://news.example/a'
+    const open = web({ [u]: '<p>As per the CPCB, the totals are 13,97,955.59 and more.</p>' })
+    expect((await traceLink(u, { ...claim('13,97,955.59 tonnes'), about: 'electronic waste generated' }, open)).label).toBe('proved')
+  })
   it('names the paper when its abstract reports the number', async () => {
     const u = 'https://pubmed.example/1'
     const paper = { id: 'doi:10.1/x', name: 'Coffee and diabetes' }

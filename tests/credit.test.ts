@@ -13,6 +13,7 @@ describe('creditsIn', () => {
     ['OpenAI has revealed that a typical query uses 0.002ml of water.', ['openai']],
     ['Losses were ₹55,000 crore, according to National Crime Records Bureau data cited by Union Minister for Electronics & Information Technology.', ['ncrb']],
     ['Tigers number 3,167, a survey by the National Tiger Conservation Authority found.', ['ntca']],
+    ['As per the 5th cycle of the All India Tiger Estimation 2022, India has 3,167 tigers.', ['ntca']],
     ['Data centres use 1.5% of electricity (Source: IEA).', ['iea']],
   ])('reads %s', (sentence, expected) => expect(ids(sentence)).toEqual(expected))
 

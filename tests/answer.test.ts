@@ -43,6 +43,9 @@ describe('cleanUrl', () => {
   it('removes tracking but keeps real parameters', () => {
     expect(cleanUrl('https://pib.gov.in/P.aspx?PRID=22\\&utm_source=chatgpt.com')).toBe('https://pib.gov.in/P.aspx?PRID=22')
   })
+  it('removes a stray space at the end', () => {
+    expect(cleanUrl('https://a.org/x%20')).toBe('https://a.org/x')
+  })
   it('removes page anchors', () => {
     expect(cleanUrl('https://a.org/x.pdf#page=6')).toBe('https://a.org/x.pdf')
   })
