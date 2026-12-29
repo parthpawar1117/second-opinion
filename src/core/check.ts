@@ -20,9 +20,10 @@ export function readRequest(body: unknown): CheckRequest | null {
   const { url, number, about, pageText } = body as Record<string, unknown>
   if (typeof url !== 'string' || url.length > MAX_URL || typeof number !== 'string' || number.length > 100) return null
   const link = cleanUrl(url)
-  const found = findNumbers(number)[0]
+  const [found, second] = findNumbers(number)
   if (!link || !found) return null
   const claim: Claim = { value: found.value, step: found.step, kind: found.kind }
+  if (second?.kind === found.kind) claim.or = { value: second.value, step: second.step, kind: second.kind }
   if (typeof about === 'string') claim.about = about.slice(0, MAX_ABOUT)
   return typeof pageText === 'string' && pageText.trim() ? { url: link, claim, pageText: pageText.slice(0, MAX_PAGE) } : { url: link, claim }
 }

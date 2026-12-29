@@ -8,11 +8,13 @@ import { sameSubject, subjectWords } from './subject'
 import { sentenceAt, sentenceRange } from './text'
 
 export type Label = 'proved' | 'likely' | 'unknown'
-export type Reason = 'not-opened' | 'number-missing' | 'other-number' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background' | 'footnote' | 'other-work'
+export type Reason = 'not-opened' | 'number-missing' | 'not-in-summary' | 'other-number' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background' | 'footnote' | 'other-work'
 export type Opener = (url: string) => Promise<OpenResult>
 export type Claim = Pick<FoundNumber, 'value' | 'step' | 'kind'> & {
   /** The AI's own words, used to check that a page means the same thing. */
   about?: string
+  /** The other end, when the AI gave a range. */
+  or?: Pick<FoundNumber, 'value' | 'step' | 'kind'>
 }
 
 export interface Step {
@@ -28,6 +30,8 @@ export interface Trace {
   reason: Reason | null
   origin: Origin | null
   steps: Step[]
+  /** A study wrote the percent this way: 14% higher as "1.14". */
+  ratio?: string
 }
 
 interface Match {
@@ -54,13 +58,27 @@ const WORD_WITH_NOTE = /\p{Ll}{4,}\d{1,2}(?=[\s.,;)]|$)/u
 const OTHER_WORK = /\b(?:stud(?:y|ies)|authors?|researchers?|scientists?|experts|working group|et al|meta-analys[ie]s|journal)\b/i
 const BACKGROUND = /^(?:background|context|introduction|importance|objectives?|aims?|purpose)\b/i
 const THE_REPORT_SAID =
-  /\b(?:the|this|that)\s+(?:same\s+|latest\s+)?(?:report|study|survey|ministry|agency|bureau|board|department|council|analysis|paper|authors?)(?:\s+(?:has|have|also))*\s+(?:said|says|stated|states|noted|notes|found|finds|show(?:s|ed)|estimate[sd]?|revealed|reveals|added|puts?)\b/i
+  /\b(?:the|this|that)\s+(?:same\s+|latest\s+)?(?:report|study|survey|ministry|agency|bureau|board|department|council|analysis|paper|authors?)(?:\s+(?:has|have|also))*\s+(?:said|says|mentions|mentioned|stated|states|noted|notes|found|finds|show(?:s|ed)|estimate[sd]?|revealed|reveals|added|puts?)\b/i
 
-/** Tables often leave the unit in the heading, so a long exact number may match without one. */
 function matches(claim: Claim, n: FoundNumber): boolean {
   if (sameNumber(claim, n)) return true
+  if (claim.or && matches({ ...claim, ...claim.or, or: undefined }, n)) return true
+  // "29.6 lakhs" without the rupee sign. Three digits or more, so it is unlikely to be about something else.
+  const digits = Math.round((claim.value / claim.step) * 10)
+  if (claim.kind === 'money:INR' && n.kind === 'count' && /lakh|crore/i.test(n.raw) && digits >= 100) return sameNumber({ ...claim, kind: 'count' }, n)
+  // Tables often leave the unit in the heading, so a long exact number may match without one.
   const exact = n.kind === 'count' && n.step <= 1 && n.value >= 10_000
   return exact && ['mass', 'volume'].includes(claim.kind) && sameNumber({ ...claim, kind: 'count' }, n)
+}
+
+const isRow = (text: string) => text.includes(' | ')
+
+/** "41.7" under a heading such as "Rate (%)". Whole numbers are too common to trust. */
+function percentInTable(claim: Claim, n: FoundNumber, page: Page, index: number): boolean {
+  if (claim.kind !== 'percent' || n.kind !== 'count' || n.value !== claim.value || Number.isInteger(n.value) || !isRow(page.blocks[index]!.text)) return false
+  let top = index
+  while (top > 0 && isRow(page.blocks[top - 1]!.text)) top--
+  return top < index && /%|\bper ?cent/i.test(page.blocks[top]!.text)
 }
 
 function findClaim(claim: Claim, page: Page): Match[] {
@@ -70,7 +88,7 @@ function findClaim(claim: Claim, page: Page): Match[] {
   const topic = [page.title, ...page.blocks.slice(0, 5).map((b) => b.text.slice(0, REACH))]
   return page.blocks.flatMap((block, index) =>
     findNumbers(block.text)
-      .filter((n) => matches(claim, n))
+      .filter((n) => matches(claim, n) || percentInTable(claim, n, page, index))
       .map((n) => {
         const range = sentenceRange(block.text, n.start, n.end)
         const from = Math.max(range[0], n.start - REACH)
@@ -107,7 +125,7 @@ const nounsAfter = (text: string, end: number) => subjectWords((/^(?:[\s*_-]+[\p
 function otherNumber(claim: Claim, page: Page): string[] {
   const text = page.blocks.map((b) => b.text).join('\n')
   const about = subjectWords(claim.about ?? '')
-  if (text.length < MIN_WHOLE_PAGE || text.length > MAX_SURE_PAGE || about.size < 2) return []
+  if (text.length < MIN_WHOLE_PAGE || text.length > MAX_SURE_PAGE || claim.or || about.size < 2) return []
 
   const digits = String(Math.round(claim.value / claim.step)).replace(/0+$/, '')
   const joined = text.replace(/(?<=\d)[ ,.](?=\d)/g, '')
@@ -119,6 +137,11 @@ function otherNumber(claim: Claim, page: Page): string[] {
     const ratios = [1 + claim.value / 100, 1 - claim.value / 100].map((r) => r.toFixed(2))
     if (IN_WORDS.test(text) || ratios.some((r) => text.includes(r))) return []
   }
+
+  // The page may give the same figure for a week or a year instead of a day.
+  const all = page.blocks.flatMap((b) => findNumbers(b.text)).filter((n) => n.kind === claim.kind && n.value > 0)
+  const times = (n: FoundNumber) => Math.max(n.value / claim.value, claim.value / n.value)
+  if (all.some((n) => [7, 12, 30, 52, 365].some((t) => Math.abs(times(n) / t - 1) < 0.02))) return []
 
   const said = claim.about ?? ''
   const counted = findNumbers(said).filter((n) => sameNumber(claim, n)).map((n) => nounsAfter(said, n.end))
@@ -138,6 +161,8 @@ function otherNumber(claim: Claim, page: Page): string[] {
       if (quote.length <= REACH * 2 && shared >= needed) close.push({ quote, value: n.value, shared, distance })
     }
   close.sort((a, b) => b.shared - a.shared || a.distance - b.distance)
+  // The AI may have linked this page for another number in its answer.
+  if (close.some((c) => findNumbers(said).some((n) => sameNumber(n, { ...claim, value: c.value })))) return []
   const second = close.find((c) => c.value !== close[0]!.value && c.quote !== close[0]!.quote)
   return [close[0], second].flatMap((c) => c?.quote ?? [])
 }
@@ -148,8 +173,6 @@ function creditsAround(page: Page, from: number, to: number): Origin[] {
     for (const sentence of block.text.split(/(?<=[.!?])\s+(?=[A-Z"'“‘])/)) for (const c of creditsIn(sentence)) all.set(c.id, c)
   return [...all.values()]
 }
-
-const isRow = (text: string) => text.includes(' | ')
 
 /** "As per the CPCB, the waste generated is given below:" names the source of the table right under it. */
 function tableCredit(page: Page, m: Match): { origin: Origin; quote: string } | null {
@@ -162,6 +185,38 @@ function tableCredit(page: Page, m: Match): { origin: Origin; quote: string } | 
   // A second name in the sentence leaves doubt about whose table it is.
   const known = credits.length === 1 && namesIn(sentence).length === 1 && PUBLISHERS.some((p) => p.id === credits[0]!.id)
   return known ? { origin: credits[0]!, quote: `${sentence} … ${m.quote}` } : null
+}
+
+/** "Source: Bureau of Immigration", right under the table. */
+function sourceUnder(page: Page, m: Match): { origin: Origin; quote: string } | null {
+  let below = m.block
+  while (isRow(page.blocks[below]?.text ?? '')) below++
+  const line = page.blocks[below]?.text.trim() ?? ''
+  if (below === m.block || line.length > REACH || !/^\W*(?:data\s+)?sources?\s*[:–-]/i.test(line)) return null
+  const credits = creditsIn(line)
+  return credits.length === 1 && namesIn(line).length === 1 && !/[;]/.test(line) ? { origin: credits[0]!, quote: `${m.quote} … ${line}` } : null
+}
+
+const RATIO_WORD = /\b(?:ratios?|relative risks?|effect sizes?|[am]?[HOR]R)\b/
+
+/** Studies write "14% higher" as 1.14 and "25% lower" as 0.75. The edges of a margin of error do not count. */
+function asRatio(claim: Claim, page: Page): { quote: string; ratio: string } | null {
+  if (claim.kind !== 'percent' || !Number.isInteger(claim.value) || claim.value >= 100) return null
+  const said = claim.about ?? ''
+  const lower = /\b(?:lower|less|reduc\w+|decreas\w+|cuts?|fewer|protect\w*)\b/i.test(said)
+  const higher = /\b(?:higher|more|rais\w+|increas\w+|greater|added)\b/i.test(said)
+  const wanted = [...(lower && !higher ? [] : [1 + claim.value / 100]), ...(higher && !lower ? [] : [1 - claim.value / 100])].map((r) => r.toFixed(2))
+  for (const { text } of page.blocks) {
+    if (BACKGROUND.test(text)) continue
+    for (const m of text.matchAll(/(?<![\d.·])[01][.·]\d{2}(?![\d%])/g)) {
+      const end = m.index + m[0].length
+      const [ratio, before, after] = [m[0].replace('·', '.'), text.slice(0, m.index), text.slice(end)]
+      if (!wanted.includes(ratio) || /(?:\bCI\b[^\d]{0,4}|\d\s*(?:to|[-–—,])\s*)$/i.test(before) || /^\s*(?:to|[-–—])\s*\d/i.test(after)) continue
+      const near = sentenceAt(text, m.index, end).length > REACH ? text.slice(Math.max(0, m.index - REACH), end + 20) : sentenceAt(text, m.index, end)
+      if (RATIO_WORD.test(near)) return { quote: sentenceAt(text, m.index, end).slice(0, REACH * 2), ratio }
+    }
+  }
+  return null
 }
 
 const knownAs = (name: string) => PUBLISHERS.find((p) => p.name === name || p.aliases.includes(name))
@@ -196,8 +251,12 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   const found = findClaim(claim, page)
   const first = found[0]
   if (!first) {
-    // We only read a paper's summary, so the full paper may still have the number.
-    const instead = paper ? [] : otherNumber(claim, page)
+    if (paper) {
+      const written = asRatio(claim, page)
+      if (written) return { ...result('proved', null, paper, [{ url: finalUrl, quote: written.quote }]), ratio: written.ratio }
+      return result('unknown', 'not-in-summary', null, [])
+    }
+    const instead = otherNumber(claim, page)
     return instead.length ? result('unknown', 'other-number', null, instead.map((quote) => ({ url: finalUrl, quote }))) : result('unknown', 'number-missing', null, [])
   }
   const step = (m: Match): Step => ({ url: finalUrl, quote: m.quote })
@@ -222,7 +281,7 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   }
 
   for (const m of found) {
-    const table = tableCredit(page, m)
+    const table = tableCredit(page, m) ?? sourceUnder(page, m)
     if (table) return result('proved', null, table.origin, [{ url: finalUrl, quote: table.quote }])
   }
 

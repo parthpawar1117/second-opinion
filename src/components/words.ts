@@ -20,11 +20,13 @@ const OPEN_PROBLEM: Record<string, string> = {
 
 export function explain(t: CheckResult): string {
   const who = t.origin?.name
+  if (t.ratio) return `The page ties this number to ${who}. The study writes it as a ratio: ${t.ratio} means ${Math.round(Math.abs(Number(t.ratio) - 1) * 100)}% ${Number(t.ratio) > 1 ? 'higher' : 'lower'}.`
   if (t.label === 'proved')
     return t.steps.length > 1 ? `This page links to another page with the same number, which leads to ${who}.` : `The page ties this number to ${who}.`
   switch (t.reason) {
     case 'not-opened': return OPEN_PROBLEM[t.status] ?? OPEN_PROBLEM.failed!
     case 'number-missing': return 'We opened this page but did not find this number on it.'
+    case 'not-in-summary': return 'We could only read this study’s summary, and this number is not in it. The full study may have it.'
     case 'other-number': return 'We read this page and did not find this number. The closest we found on it:'
     case 'several-credits': return `The page names more than one source for this number, including ${who}. We don’t count it.`
     case 'credit-nearby': return `${who} is named near the number, but not tied to it. We don’t count it.`

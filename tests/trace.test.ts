@@ -272,6 +272,9 @@ describe('a page that gives a different number', () => {
     const r = await ask(`${filler}<p>New jobs will amount to 170 million jobs. Some 92 million jobs will go.</p><p>In all, 78 million jobs are added.</p><p>Again, 170 million jobs.</p>`)
     expect(r.steps.map((s) => s.quote)).toEqual(['New jobs will amount to 170 million jobs.', 'Some 92 million jobs will go.'])
   })
+  it('is not used when the AI gave that number too, because the link may be for it', async () => {
+    expect((await ask(filler + other, '300 million', `${about} Another report says 92 million jobs.`)).reason).toBe('number-missing')
+  })
   it('works for money', async () => {
     const r = await ask(`${filler}<p>Traders expect Diwali sales of ₹6.50 lakh crore this season.</p>`, '₹7.5 lakh crore', 'Diwali sales reached ₹7.5 lakh crore this season.')
     expect(r.steps[0]?.quote).toContain('6.50 lakh crore')
@@ -293,6 +296,63 @@ describe('a page that gives a different number', () => {
   })
   it('stays careful with a paper, because only its summary is read', async () => {
     const open: Opener = async (url) => ({ status: 'ok', url, finalUrl: url, page: extractHtml(filler + other, url), paper: { id: 'doi:10.1/x', name: 'X' } })
-    expect((await traceLink(u, { ...claim('300 million'), about }, open)).reason).toBe('number-missing')
+    expect((await traceLink(u, { ...claim('300 million'), about }, open)).reason).toBe('not-in-summary')
+  })
+})
+
+describe('a table with its source underneath', () => {
+  const u = 'https://news.example/a'
+  const table = (rows: string, after: string) => `<table><tr><td>Year</td><td>Rate (%)</td><td>Travellers</td></tr>${rows}</table>${after}`
+  const row = '<tr><td>2024</td><td>41.7</td><td>3,08,85,048</td></tr>'
+  it('is credited to that source', async () => {
+    const r = await trace(u, '30.9 million', { [u]: table(row, '<p>Source: Bureau of Immigration</p>') })
+    expect(r).toMatchObject({ label: 'proved', origin: { name: 'Bureau of Immigration' } })
+    expect(r.steps[0]?.quote).toContain('Source: Bureau of Immigration')
+  })
+  it('reads a percent whose sign is in the heading', async () => {
+    expect(await trace(u, '41.7%', { [u]: table(row, '<p>Source: PLFS</p>') })).toMatchObject({ label: 'proved', origin: { id: 'mospi' } })
+  })
+  it.each([
+    ['two sources are named', '<p>Sources: World Bank; UNICEF</p>'],
+    ['the source line comes later', '<p>Something else.</p><p>Source: World Bank</p>'],
+  ])('is not proved when %s', async (_, after) => {
+    expect((await trace(u, '30.9 million', { [u]: table(row, after) })).label).not.toBe('proved')
+  })
+  it('does not take a plain number for a percent when no heading says so', async () => {
+    const page = '<table><tr><td>Year</td><td>Score</td></tr><tr><td>2024</td><td>41.7</td></tr></table><p>Source: PLFS</p>'
+    expect((await trace(u, '41.7%', { [u]: page })).reason).toBe('number-missing')
+  })
+})
+
+describe('a study that writes a percent as a ratio', () => {
+  const u = 'https://pubmed.ncbi.nlm.nih.gov/1/'
+  const study = (text: string): Opener => async (url) => ({ status: 'ok', url, finalUrl: url, page: { title: 'Loneliness and mortality', siteName: '', blocks: [{ text, links: [] }] }, paper: { id: 'doi:10.1/x', name: 'Loneliness and mortality' } })
+  const text = 'Pooled effect size for loneliness, 1.14; 95% CI, 1.08 to 1.20; hazard ratio for exercise 0·75 (0·60-0·90).'
+  const ask = (number: string, about: string, t = text) => traceLink(u, { ...claim(number), about }, study(t))
+  it('is read as the same number', async () => {
+    expect(await ask('14%', 'Loneliness is linked to a 14% higher risk of death.')).toMatchObject({ label: 'proved', ratio: '1.14', origin: { id: 'doi:10.1/x' } })
+    expect(await ask('25%', 'Exercise is linked to a 25% lower risk of mortality.')).toMatchObject({ label: 'proved', ratio: '0.75' })
+  })
+  it.each([
+    ['the number is only the edge of the margin of error', '20%', 'Loneliness is linked to a 20% higher risk of death.', text],
+    ['the direction is the opposite', '25%', 'Loneliness is linked to a 25% higher risk of death.', text],
+    ['the ratio word belongs to a later sentence', '14%', 'Loneliness is linked to a 14% higher risk.', 'Loneliness scores rose by 1.14 points. The hazard ratio was not given.'],
+    ['the text has no ratio word', '14%', 'Loneliness is linked to a 14% higher risk.', 'Loneliness scores rose by 1.14 points.'],
+    ['it is background', '14%', 'Loneliness is linked to a 14% higher risk.', 'Background: earlier work on loneliness gave a hazard ratio of 1.14.'],
+  ])('is not proved when %s', async (_, number, about, t) => expect((await ask(number, about, t)).label).not.toBe('proved'))
+  it('reads a ratio word after the number', async () => {
+    expect((await ask('16%', 'Loneliness is linked to a 16% higher risk.', 'Lonely people exhibited a 1.16 adjusted HR (95% CI, 1.05-1.28) for mortality.')).ratio).toBe('1.16')
+  })
+  it('says so when only the summary could be read', async () => {
+    expect((await ask('14%', 'Loneliness', 'Nothing here.')).reason).toBe('not-in-summary')
+  })
+})
+
+describe('a page that gives the number for another length of time', () => {
+  it('is not called a different number', async () => {
+    const u = 'https://news.example/a'
+    const page = `<p>${'The report looks at social media and at people. '.repeat(40)}</p><p>The typical user spends 19 hours and 18 minutes using social media platforms each week.</p>`
+    const about = 'People spend 2 hours and 45 minutes a day using social media platforms.'
+    expect((await traceLink(u, { ...claim('2 hours and 45 minutes'), about }, web({ [u]: page }))).reason).toBe('number-missing')
   })
 })
