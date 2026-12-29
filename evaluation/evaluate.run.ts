@@ -47,7 +47,7 @@ test('check every link', async () => {
     `| **Proved, but wrong** | **${s.wrong.length}** |`,
     `| Missed: the page shows its source, we did not prove it | ${s.missed} |`,
     `| Page shows no source, and we said so | ${s.rightlyUnproved} |`,
-    `| A person could not check the page either | ${s.unchecked} |`,
+    `| The page could not be checked by reading either | ${s.unchecked} |`,
     '',
     `Right when we say Proved: ${s.right} of ${proved}. Answers wrongly joined: ${s.wrongJoins.length}.`,
     ...(picked.length ? [`Main number chosen correctly: ${same} of ${picked.length} rows.`] : []),

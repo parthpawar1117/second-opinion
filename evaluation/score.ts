@@ -3,11 +3,11 @@ import type { Origin } from '../src/core/credit'
 import { PUBLISHERS } from '../src/core/publishers'
 import type { Label, Reason } from '../src/core/trace'
 
-/** One link that a person checked by hand, next to what the tool said. */
+/** One link: its real source, read from the page, next to what the tool said. */
 export interface Checked {
   question: string
   ai: string
-  /** Who made the number. "none" means the page does not show it. "?" means a person could not check the page. */
+  /** Who made the number. "none" means the page does not show it. "?" means the page could not be checked by reading. */
   truth: string
   label: Label
   origin: Origin | null

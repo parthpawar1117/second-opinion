@@ -1,11 +1,13 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'vitest'
 import { sheetRows, splitAnswers, writeCsv } from './score'
 
 /** Turns saved AI answers into a sheet for checking by hand. It prints counts only, never the answers. */
 test('make the sheet', () => {
-  const file = process.env.ANSWERS
-  if (!file) throw new Error('Set ANSWERS to the file with the saved answers')
+  const file = process.env.ANSWERS ?? join(homedir(), 'set-b.txt')
+  if (!existsSync(file)) throw new Error(`Save the answers as ${file} first`)
   const text = readFileSync(file, 'utf8')
   const parts = splitAnswers(text)
   const rows = sheetRows(text)
