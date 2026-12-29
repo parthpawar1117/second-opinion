@@ -74,6 +74,7 @@ export function citationIn(sentence: string): Origin | null {
   const all = [...sentence.matchAll(CITATION)]
   if (all.length !== 1) return null
   const [, author = '', year = ''] = all[0]!
+  if (/^(?:January|February|March|April|May|June|July|August|September|October|November|December|Spring|Summer|Autumn|Fall|Winter)$/.test(author)) return null
   const known = PUBLISHERS.find((p) => p.aliases.includes(author))
   return known ? { id: known.id, name: known.name } : { id: `cite:${author.toLowerCase()} ${year}`, name: `${author}, ${year}` }
 }

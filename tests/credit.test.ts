@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { creditsIn } from '../src/core/credit'
+import { citationIn, creditsIn } from '../src/core/credit'
 
 const ids = (s: string) => creditsIn(s).map((c) => c.id)
 
@@ -49,4 +49,9 @@ describe('short ways to credit a source', () => {
     'The agency (WHO) met 40 people.',
     'Some 40 users of a chatbot (OpenAI makes one of them) agreed.',
   ])('finds no credit in: %s', (sentence) => expect(ids(sentence)).toEqual([]))
+})
+
+it('does not read a month and a year as an author', () => {
+  expect(citationIn('Spam was 45% of email (February 2026).')).toBeNull()
+  expect(citationIn('Spam was 45% of email (May, 2026).')).toBeNull()
 })
