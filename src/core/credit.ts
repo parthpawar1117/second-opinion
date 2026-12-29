@@ -27,7 +27,7 @@ const BY = String.raw`(?:by|from|of)`
 const FIGURES = 'reports?|study|studies|survey|data|analysis|estimates?|figures|research|paper|statistics|numbers|projections?|findings'
 const FILLER = String.raw`(?:(?:\d+(?:st|nd|rd|th)\s+(?:round|cycle|edition|phase)\s+of|the|a|an|its|India['’]s|new|latest|recent|annual|Union|government['’]s)\s+|["'“‘])*`
 const CREDIT_BEFORE = new RegExp(
-  String.raw`(?:according to|as per|comes? from|taken from|based on|citing|sources?\s*:|(?:${FIGURES}|information|released|published|compiled|conducted|collected|prepared|provided|estimated)\s+${BY})\s*${FILLER}$`,
+  String.raw`(?:according to|as per|[,(]\s*per|comes? from|taken from|based on|citing|sources?\s*:|(?:${FIGURES}|information|released|published|compiled|conducted|collected|prepared|provided|estimated)\s+${BY})\s*${FILLER}$`,
   'i',
 )
 const ONLY_REPEATS = new RegExp(String.raw`(?:cited|quoted|shared|told|tabled|accessed|repeated|reported)\s+(?:by|to)\s+${FILLER}$`, 'i')
@@ -35,6 +35,13 @@ const CREDIT_AFTER = new RegExp(
   String.raw`^["'”’]?(?:['’]s)?(?:\s*\([^)]{1,20}\))?(?:\s+[\w'’-]+){0,4}?\s+(?:${FIGURES}|said|says|estimated|expects|expected|predicts|predicted|projects|projected|attributes|attributed|measured|found|finds|show(?:s|ed)|puts?|reveal(?:s|ed)|categori[sz]ed|counted|counts|recorded|reported|calculated)(?![\w-])`,
   'i',
 )
+
+/** "(BLS, March 2026)" at the end of a sentence with a number. A bracket that only spells out a name does not count. */
+function inBrackets(sentence: string, m: Mention, all: Mention[]): boolean {
+  if (m.id.startsWith('name:') || !/\d.*\($/s.test(sentence.slice(0, m.start))) return false
+  const rest = /^(?:\s+[A-Z][\w&-]*|\s+\d{4})*(?:,[^()]*)?\)\W*$/.exec(sentence.slice(m.end))
+  return !!rest && !all.some((o) => o !== m && (o.start > m.end || (o.id === m.id && o.end >= m.start - 2)))
+}
 
 function mentions(sentence: string): Mention[] {
   const found: Mention[] = []
@@ -72,10 +79,12 @@ export function citationIn(sentence: string): Origin | null {
 /** Publishers this sentence credits. A name that is only mentioned, or only repeats a number, is left out. */
 export function creditsIn(sentence: string): Origin[] {
   const credited: Origin[] = []
-  for (const { id, name, start, end } of mentions(sentence)) {
+  const all = mentions(sentence)
+  for (const mention of all) {
+    const { id, name, start, end } = mention
     const before = sentence.slice(0, start)
     if (ONLY_REPEATS.test(before)) continue
-    if (!CREDIT_BEFORE.test(before) && !CREDIT_AFTER.test(sentence.slice(end))) continue
+    if (!CREDIT_BEFORE.test(before) && !CREDIT_AFTER.test(sentence.slice(end)) && !inBrackets(sentence, mention, all)) continue
     if (!credited.some((c) => c.id === id)) credited.push({ id, name })
   }
   return credited

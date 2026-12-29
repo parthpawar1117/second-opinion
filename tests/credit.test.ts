@@ -34,3 +34,19 @@ describe('creditsIn', () => {
     'The United States reported 40,000 deaths.',
   ])('finds no publisher in: %s', (sentence) => expect(ids(sentence)).toEqual([]))
 })
+
+describe('short ways to credit a source', () => {
+  it.each([
+    ['The average is 2 hours and 21 minutes a day, per GWI.', ['gwi']],
+    ['About 52.8% fail within five years (BLS Business Employment Dynamics, data through March 2026).', ['bls']],
+    ['GWI’s latest figures indicate that people spend 2 hours and 21 minutes on social media.', ['gwi']],
+    ['Budgets rose to ₹40.9 lakh, according to WedMeGood’s 6th annual wedding report.', ['wedmegood']],
+  ])('reads %s', (sentence, expected) => expect(ids(sentence)).toEqual(expected))
+  it.each([
+    'It earned $40 per Google account.',
+    // DataReportal passes on figures made by others.
+    'People spend 2 hours a day on it, per DataReportal.',
+    'The agency (WHO) met 40 people.',
+    'Some 40 users of a chatbot (OpenAI makes one of them) agreed.',
+  ])('finds no credit in: %s', (sentence) => expect(ids(sentence)).toEqual([]))
+})
