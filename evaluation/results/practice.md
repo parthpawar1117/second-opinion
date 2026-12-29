@@ -1,17 +1,17 @@
 # Result for practice.csv
 
-Run on 2026-12-29 07:07 UTC. Pages change, so a later run can differ.
+Run on 2026-12-29 07:16 UTC. Pages change, so a later run can differ.
 
 | | Links |
 |---|---|
 | Checked | 57 |
-| Proved, and right | 33 |
+| Proved, and right | 32 |
 | **Proved, but wrong** | **0** |
-| Missed: the page shows its source, we did not prove it | 10 |
+| Missed: the page shows its source, we did not prove it | 11 |
 | Page shows no source, and we said so | 5 |
 | The page could not be checked by reading either | 9 |
 
-Right when we say Proved: 33 of 33. Answers wrongly joined: 0.
+Right when we say Proved: 32 of 32. Answers wrongly joined: 0.
 
 | Question | AI | Website | Real source | We said | Why not |
 |---|---|---|---|---|---|
@@ -61,10 +61,10 @@ Right when we say Proved: 33 of 33. Answers wrongly joined: 0.
 | gold | Perplexity | egrowfoundation.org | RBI and World Gold Council | unknown | no-credit |
 | creatine | Perplexity | pmc.ncbi.nlm.nih.gov | 10.3390/nu17172748 | proved: The Effects of Creatine Supplementation on Upper- and Lower- |  |
 | creatine | Perplexity | pubmed.ncbi.nlm.nih.gov | pmid:12485548 | proved: Does oral creatine supplementation improve strength? A meta- |  |
-| gig-work | Perplexity | pib.gov.in | NITI Aayog | likely: NITI Aayog | several-credits |
+| gig-work | Perplexity | pib.gov.in | NITI Aayog | unknown | timeout |
 | gig-work | Perplexity | niti.gov.in | NITI Aayog | proved: NITI Aayog |  |
 | data-centres | Perplexity | iea.org | ? | unknown | blocked |
-| internet | ChatGPT | iamai.in | IAMAI | proved: Internet and Mobile Association of India |  |
+| internet | ChatGPT | iamai.in | IAMAI | unknown | timeout |
 | obesity | ChatGPT | data.who.int | ? | unknown | number-missing |
 | air-pollution | ChatGPT | stateofglobalair.org | ? | unknown | timeout |
 | steps | ChatGPT | pubmed.ncbi.nlm.nih.gov | 10.1016/S2468-2667(25)00164-1 | proved: Daily steps and health outcomes in adults: a systematic revi |  |
