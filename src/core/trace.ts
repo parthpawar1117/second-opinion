@@ -1,4 +1,4 @@
-import { creditsIn, namesIn, type Origin } from './credit'
+import { citationIn, creditsIn, namesIn, type Origin } from './credit'
 import type { Page } from './extract'
 import { findNumbers, sameNumber, type FoundNumber } from './numbers'
 import type { OpenResult, OpenStatus } from './open-page'
@@ -8,7 +8,7 @@ import { sameSubject, subjectWords } from './subject'
 import { sentenceAt, sentenceRange } from './text'
 
 export type Label = 'proved' | 'likely' | 'unknown'
-export type Reason = 'not-opened' | 'number-missing' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background' | 'footnote'
+export type Reason = 'not-opened' | 'number-missing' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background' | 'footnote' | 'other-work'
 export type Opener = (url: string) => Promise<OpenResult>
 export type Claim = Pick<FoundNumber, 'value' | 'step' | 'kind'> & {
   /** The AI's own words, used to check that a page means the same thing. */
@@ -45,6 +45,10 @@ const NEARBY_AFTER = 3
 const REACH = 300
 const MAX_PAPERS = 4
 const FOOTNOTE = /^[[(]?\d{1,3}[\])]?$/
+/** "control2." is a word with a footnote number that lost its formatting. */
+const WORD_WITH_NOTE = /\p{Ll}{4,}\d{1,2}(?=[\s.,;)]|$)/u
+/** Words that show the site is reporting work done by others. */
+const OTHER_WORK = /\b(?:stud(?:y|ies)|authors?|researchers?|scientists?|experts|working group|et al|meta-analys[ie]s|journal)\b/i
 const BACKGROUND = /^(?:background|context|introduction|importance|objectives?|aims?|purpose)\b/i
 const THE_REPORT_SAID =
   /\b(?:the|this|that)\s+(?:same\s+|latest\s+)?(?:report|study|survey|ministry|agency|bureau|board|department|council|analysis|paper|authors?)(?:\s+(?:has|have|also))*\s+(?:said|says|stated|states|noted|notes|found|finds|show(?:s|ed)|estimate[sd]?|revealed|reveals|added|puts?)\b/i
@@ -72,7 +76,7 @@ function findClaim(claim: Claim, page: Page): Match[] {
           block: index,
           quote: sentenceAt(block.text.slice(from, to), n.start - from, n.end - from),
           links: block.links.filter((l) => l.start >= from && l.start < to).map((l) => l.url),
-          footnote: block.links.some((l) => l.start > n.start && l.start <= to && FOOTNOTE.test(l.text.trim())),
+          footnote: block.links.some((l) => l.start > n.start && l.start <= to && FOOTNOTE.test(l.text.trim())) || WORD_WITH_NOTE.test(block.text.slice(n.end, to)),
         }
       })
       .filter((m) => {
@@ -122,6 +126,9 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   if (named && names.size === 1) return result('proved', null, named.credits[0]!, [step(named.m)])
   if (named) return result('likely', 'several-credits', named.credits[0]!, [step(named.m)])
 
+  const cited = found.map((m) => ({ m, origin: citationIn(m.quote) })).filter((c) => c.origin)
+  if (cited.length && new Set(cited.map((c) => c.origin!.id)).size === 1 && !paper) return result('proved', null, cited[0]!.origin, [step(cited[0]!.m)])
+
   // 2. A paper's own abstract reports it. Its background section repeats earlier work.
   if (paper) {
     const finding = found.find((m) => !BACKGROUND.test(page.blocks[m.block]!.text))
@@ -136,8 +143,10 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   // 3. The page belongs to the publisher and credits nobody else for the number.
   const owner = publisherOfSite(finalUrl)
   if (owner) {
-    const own = found.find((m) => !m.footnote)
-    return result(own ? 'proved' : 'likely', own ? null : 'footnote', { id: owner.id, name: owner.name }, [step(own ?? first)])
+    // If any mention of the number points to other work, the site may only be repeating it.
+    const other = found.find((m) => OTHER_WORK.test(m.quote))
+    const own = other ? undefined : found.find((m) => !m.footnote)
+    return result(own ? 'proved' : 'likely', own ? null : other ? 'other-work' : 'footnote', { id: owner.id, name: owner.name }, [step(own ?? other ?? first)])
   }
 
   // 4. The sentence links to a page that has the same number and a proved source.

@@ -26,6 +26,7 @@ describe('findNumbers', () => {
     ['8h 19m', 499, 'time'],
     ['6 h 26 min', 386, 'time'],
     ['18 minutes less sleep', 18, 'time'],
+    ['about 2000 deaths occur', 2000, 'count'],
     ['more than two million deaths', 2_000_000, 'count'],
     ['Three lakh crore', 3e12, 'count'],
   ])('reads %s', (text, value, kind) => {

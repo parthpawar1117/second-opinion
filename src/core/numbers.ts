@@ -77,7 +77,9 @@ export function findNumbers(text: string): FoundNumber[] {
 
     const plain = Number(digits.replace(/,/g, '') + decimals)
     const bare = !currency && !scaleWord && !unitWord
-    if (bare && /^(?:19|20)\d{2}$/.test(digits) && !decimals) continue
+    // "in 2019" is a year, but "about 2000 deaths" is not.
+    const counted = /\b(?:about|around|nearly|almost|over|roughly)\s+$/i.test(visible.slice(0, start)) && /^\s+[a-z]{4,}/.test(visible.slice(end))
+    if (bare && /^(?:19|20)\d{2}$/.test(digits) && !decimals && !counted) continue
 
     const unit = UNITS.find(([p]) => unitWord && p.test(unitWord))
     const money = CURRENCIES.find(([p]) => currency && p.test(currency))

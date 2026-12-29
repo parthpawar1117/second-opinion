@@ -19,6 +19,8 @@ const ALIASES = PUBLISHERS.flatMap((p) => p.aliases.map((alias) => ({ alias, id:
 const ORG_WORD =
   /\b(?:Ministry|Department|Institute|Institution|University|Council|Centre|Center|Bureau|Authority|Board|Commission|Association|Foundation|Agency|Organi[sz]ation|Survey|Report|Index|Bank|Research|Group|Consult\w*|Labs?|Laboratory|Fund|Federation|Society|Office|Academy|College|Corporation|Programme|Network|Observatory)\b/
 const PHRASE = /\b[A-Z][\w&’'-]*(?:\s+(?:(?:of|for|and|on|the|in|&)\s+)*[A-Z][\w&’-]*)+/g
+/** A role, not the name of an organisation. */
+const ROLE = /^(?:Working|Expert|Study|Research|Task|Steering|Advisory)\s+(?:Group|Team|Committee|Force|Panel|Board)\b/
 const LEADING = /^(?:(?:The|A|An|In|By|As|On|At|For|From|This|That|And|But|According|Based|Union|Per|Source|Sources|Data)\s+)+/
 
 const BY = String.raw`(?:by|from|of)`
@@ -47,7 +49,7 @@ function mentions(sentence: string): Mention[] {
     const lead = LEADING.exec(m[0])?.[0].length ?? 0
     const name = m[0].slice(lead).replace(/['’]s?$/, '')
     const start = m.index + lead
-    if (/\s/.test(name) && ORG_WORD.test(name) && free(start, start + name.length))
+    if (/\s/.test(name) && ORG_WORD.test(name) && !ROLE.test(name) && free(start, start + name.length))
       found.push({ id: `name:${name.toLowerCase().replace(/\s+/g, ' ')}`, name, start, end: start + name.length })
   }
   return found.sort((a, b) => a.start - b.start)
@@ -55,6 +57,17 @@ function mentions(sentence: string): Mention[] {
 
 /** Every organisation this sentence names, credited or not. */
 export const namesIn = (sentence: string): string[] => [...new Set(mentions(sentence).map((m) => m.id))]
+
+const CITATION = /\(([A-Z][\p{L}’'-]+(?:\s+(?:et al\.?|(?:&|and)\s+[A-Z][\p{L}’'-]+))?),?\s+((?:19|20)\d{2})[a-z]?\)/gu
+
+/** The one source cited in brackets, such as "(Varatharajan, 2020)". Two citations leave doubt, so they give nothing. */
+export function citationIn(sentence: string): Origin | null {
+  const all = [...sentence.matchAll(CITATION)]
+  if (all.length !== 1) return null
+  const [, author = '', year = ''] = all[0]!
+  const known = PUBLISHERS.find((p) => p.aliases.includes(author))
+  return known ? { id: known.id, name: known.name } : { id: `cite:${author.toLowerCase()} ${year}`, name: `${author}, ${year}` }
+}
 
 /** Publishers this sentence credits. A name that is only mentioned, or only repeats a number, is left out. */
 export function creditsIn(sentence: string): Origin[] {

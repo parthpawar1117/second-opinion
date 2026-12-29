@@ -29,6 +29,32 @@ describe('traceLink', () => {
     const page = '<p>Households hold up to 25,000 tonnes.<a href="#footnote-3">3</a> It is no surprise.</p><p>3Metals Focus</p>'
     expect(await trace(u, '25,000 tonnes', { [u]: page })).toMatchObject({ label: 'likely', reason: 'footnote' })
   })
+  describe("someone else's work on a publisher's own page", () => {
+    const u = 'https://www.who.int/x'
+    it.each([
+      ['a study', 'The authors estimated that India had 58,000 snakebite deaths a year.', '58,000'],
+      ['a named study', 'A nationally representative study (Million Death Study) noted 45,900 snakebite deaths a year.', '45,900'],
+      ['a group of experts', 'The Working Group of Experts found that each portion raises the risk by 18%.', '18%'],
+      ['a footnote mark at the end', 'Of the 220 million people in India with hypertension, only 12% have it under control2.', '220 million'],
+    ])('is not credited to the site: %s', async (_, text, number) => {
+      expect((await trace(u, number, { [u]: `<p>${text}</p>` })).label).not.toBe('proved')
+    })
+    it('still credits the site for its own numbers', async () => {
+      expect(await trace(u, '220 million', { [u]: '<p>Of the estimated 220 million people in India living with hypertension, only 12% have it under control.</p>' })).toMatchObject({ label: 'proved', origin: { id: 'who' } })
+    })
+  })
+  describe('a citation in brackets', () => {
+    const u = 'https://niua.example/x'
+    it('names the source of the number before it', async () => {
+      expect(await trace(u, '38%', { [u]: '<p>In India, the average loss is around 38% and is above the global average (Varatharajan, 2020).</p>' })).toMatchObject({ label: 'proved', origin: { name: 'Varatharajan, 2020' } })
+    })
+    it('uses the known name of a publisher', async () => {
+      expect(await trace(u, '50.2%', { [u]: '<p>About 50.2% of agricultural households were indebted (NSO, 2021).</p>' })).toMatchObject({ label: 'proved', origin: { id: 'mospi' } })
+    })
+    it('is not proof when the sentence has two', async () => {
+      expect((await trace(u, '38%', { [u]: '<p>The loss is 38% (Varatharajan, 2020) or lower (Rao et al., 2019).</p>' })).label).not.toBe('proved')
+    })
+  })
   it('sees a footnote mark that touches the number', async () => {
     const u = 'https://www.gold.org/x'
     const page = '<p>An estimated tonnage of gold of up to 25,000.<a href="#footnote-3">3</a> It is no surprise.</p>'
