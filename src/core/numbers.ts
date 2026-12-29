@@ -1,7 +1,7 @@
 import { blank } from './text'
 
 export interface FoundNumber {
-  /** Value in the base unit of its kind: plain count, percent, tonnes, millilitres, minutes or currency. */
+  /** Value in the base unit of its kind: plain count, percent, tonnes, millilitres, minutes, years or currency. */
   value: number
   /** Size of the last digit written. "1.85 lakh" is precise to 1,000. */
   step: number
@@ -26,6 +26,7 @@ const UNITS: [RegExp, string, number][] = [
   [/^(?:l|lit(?:er|re)s?)$/i, 'volume', 1e3],
   [/^(?:h|hrs?|hours?)$/i, 'time', 60],
   [/^(?:mins?|minutes?)$/i, 'time', 1],
+  [/^(?:years?|yrs?)$/i, 'years', 1],
 ]
 
 const CURRENCIES: [RegExp, string][] = [
@@ -47,6 +48,7 @@ const NOT_NUMBERS: RegExp[] = [
   new RegExp(`\\b${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?!,\\d)(?:,?\\s+\\d{4})?`, 'g'),
   /\b(?:19|20)\d{2}\s?[-–—/]\s?(?:(?:19|20)\d{2}|\d{2})\b(?!\s*(?:%|per ?cent))/g,
   /\bFY\s?\d{2,4}(?:\s?[-–—/]\s?(?:FY\s?)?\d{2,4})?\b/gi,
+  /\b\d{1,3}[\s-]*years?[\s-]*old\b/gi,
   /\bage[ds]?(?:\s+(?:group|of|between|over|under|from))*\s+\d{1,3}(?:\s?(?:[-–—]|to|and)\s?\d{1,3})?(?:\+|\s+(?:and|or)\s+(?:older|over|above|younger))?/gi,
   /(?<![A-Za-z])(?!(?:Rs|INR|USD|US)\b)(?!Rs\d)[A-Za-z]+-?\d[\w.]*/g,
 ]
@@ -55,7 +57,7 @@ const NUMBER = new RegExp(
   String.raw`(?<![\w.,])(?:(₹|Rs\.?|INR|US\$|USD|\$|€|£)\s*)?` +
     String.raw`(\d{1,3}(?:,\d{2,3})+|\d+)(\.\d+)?` +
     String.raw`(?:[\s-]*(lakh crore|thousand|lakhs?|million|mn|crores?|cr|billion|bn|trillion|k)(?![A-Za-z]))?` +
-    String.raw`(?:[\s-]*(percentage points?|pp|%|per ?cent|(?:metric )?ton(?:ne)?s?|kgs?|kilogram(?:me)?s?|ml|millilit(?:er|re)s?|lit(?:er|re)s?|l|hours?|hrs?|h|minutes?|mins?)(?![A-Za-z]))?`,
+    String.raw`(?:[\s-]*(percentage points?|pp|%|per ?cent|(?:metric )?ton(?:ne)?s?|kgs?|kilogram(?:me)?s?|ml|millilit(?:er|re)s?|lit(?:er|re)s?|l|hours?|hrs?|h|minutes?|mins?|years?|yrs?)(?![A-Za-z]))?`,
   'gi',
 )
 
@@ -66,9 +68,13 @@ const A_MILLION = /(?<!\b(?:half|quarter|quarters|third|thirds|tenth|of|in|times
 
 const MINUTES_AFTER_HOURS = /^(?:\s*(?:,|and)?\s*)(\d{1,2})\s*(?:minutes?|mins?|m)(?![A-Za-z])/i
 
+const RANGE = /^\s*(?:[-–—]|to)\s*$/i
+
 export function findNumbers(text: string): FoundNumber[] {
   const visible = NOT_NUMBERS.reduce(blank, text)
   const found: FoundNumber[] = []
+  /** The last number, if it was written without a scale or unit. "29.6" in "₹29.6–39.5 lakh" gets them from the next one. */
+  let open: { n: FoundNumber; plain: number; currency: string } | null = null
 
   for (const m of visible.matchAll(NUMBER)) {
     const [whole, currency, digits = '', decimals = '', scaleWord, unitWord] = m
@@ -86,7 +92,17 @@ export function findNumbers(text: string): FoundNumber[] {
     const unit = UNITS.find(([p]) => unitWord && p.test(unitWord))
     const money = CURRENCIES.find(([p]) => currency && p.test(currency))
     const factor = (scaleWord ? (SCALES[scaleWord.toLowerCase()] ?? 1) : 1) * (money ? 1 : (unit?.[2] ?? 1))
-    const kind = money ? `money:${money[1]}` : (unit?.[1] ?? 'count')
+    let kind = money ? `money:${money[1]}` : (unit?.[1] ?? 'count')
+    let raw = ''
+    const from: typeof open = open && (scaleWord || unitWord) && open.plain < plain && RANGE.test(visible.slice(open.n.end, start)) ? open : null
+    if (from) {
+      if (from.currency && !currency) {
+        kind = from.n.kind
+        raw = `${from.currency}${text.slice(start, end)}`
+      }
+      const same = kind === from.n.kind || from.n.kind === 'count'
+      if (same) Object.assign(from.n, { kind, value: from.plain * factor, step: from.n.step * factor, raw: text.slice(from.n.start, end) })
+    }
 
     let value = plain * factor
     let step = 10 ** -Math.max(0, decimals.length - 1) * factor
@@ -99,7 +115,9 @@ export function findNumbers(text: string): FoundNumber[] {
         end += minutes[0].length
       }
     }
-    found.push({ value, step, kind, raw: text.slice(start, end), start, end })
+    const n: FoundNumber = { value, step, kind, raw: raw || text.slice(start, end), start, end }
+    found.push(n)
+    open = !scaleWord && !unitWord ? { n, plain, currency: currency ?? '' } : null
   }
   for (const m of visible.matchAll(WORD_NUMBER)) {
     const scale = SCALES[m[2]!.toLowerCase()]!

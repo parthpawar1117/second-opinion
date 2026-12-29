@@ -94,3 +94,31 @@ describe('"a million" in words', () => {
     ['1 million', 'one in a million'],
   ])('%s is not in "%s"', (a, b) => expect(same(a, b)).toBe(false))
 })
+
+describe('years as a length of time', () => {
+  it('is not the same as another count', () => {
+    expect(sameNumber(findNumbers('10 years')[0]!, findNumbers('10 cigarettes')[0]!)).toBe(false)
+    expect(sameNumber(findNumbers('10 years')[0]!, findNumbers('at least 10 years shorter')[0]!)).toBe(true)
+  })
+  it('leaves an age alone', () => expect(findNumbers('a 57-year-old man')).toEqual([]))
+})
+
+describe('a range', () => {
+  it.each([
+    ['₹29.6–39.5 lakh', 'money:INR', [2_960_000, 3_950_000]],
+    ['2 to 3 million people', 'count', [2e6, 3e6]],
+    ['20-30%', 'percent', [20, 30]],
+    ['$5 – $10 billion', 'money:USD', [5e9, 1e10]],
+  ])('gives both ends the same unit: %s', (text, kind, values) => {
+    const found = findNumbers(text)
+    expect(found.map((n) => n.value)).toEqual(values)
+    expect(found.every((n) => n.kind === kind)).toBe(true)
+  })
+  it('keeps the unit in the text, because that text is read again on its own', () => {
+    expect(findNumbers(findNumbers('costs ₹29.6–39.5 lakh now')[0]!.raw)[0]).toMatchObject({ value: 2_960_000, kind: 'money:INR' })
+  })
+  it('does not join numbers that are not a range', () => {
+    expect(findNumbers('In 12 states, 3 million people').map((n) => n.value)).toEqual([12, 3e6])
+    expect(findNumbers('from 40 to 3 million').map((n) => n.value)).toEqual([40, 3e6])
+  })
+})
