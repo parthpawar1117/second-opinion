@@ -96,3 +96,12 @@ Decided in advance:
 - The real source of every link is written down and committed before the tool is run on it. The tool is run once.
 - Links to a site that our browser tool is not allowed to open are left out, never requested, and counted here.
 - The result is published whether it passes or fails.
+
+### Notes on the third hidden test
+
+- **Failed.** 3 of 6 "Proved" labels were right. The goal was at least 9 of every 10. No answers were joined wrongly.
+- 34 links: ChatGPT 8, Gemini 12, Perplexity 14. ChatGPT gave no link for questions 2 and 4, and was used without signing in. No link had to be left out.
+- No main number had to be corrected by hand.
+- Three links the tool could not open were read in a normal browser. Five links on five sites ask visitors to prove they are human; those were not read and are not scored.
+- The real sources were read by the AI assistant that also helped write the code.
+- These links are now practice links.
