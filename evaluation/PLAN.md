@@ -65,3 +65,12 @@ Decided in advance:
 - Links to a site that our browser tool is not allowed to open are left out, never requested, and counted here.
 - The tool is locked at the tag `hidden-test-2-code`.
 - If an AI does not answer, it is asked again once, and that is written down.
+
+### Notes on the second hidden test
+
+- 41 links: ChatGPT 12, Gemini 17, Perplexity 12. ChatGPT gave no link for question 2. No link had to be left out.
+- ChatGPT was asked twice. Its first answer was lost because the copy failed and the chat was closed, so the same questions were asked again in a new chat. It was used without signing in.
+- Two main numbers were corrected by hand before the run ("47" to 47.44 million, and the "2" in "type 2" to 30%). They count as mistakes in choosing the number.
+- Six pages the tool could not read properly were read another way (five in a normal browser, one large PDF directly), so they count as missed.
+- The real sources were read by the AI assistant that also helped write the code.
+- 12 of 13 is a pass, but the number is small. These links are now practice links.
