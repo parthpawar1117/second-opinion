@@ -11,6 +11,10 @@ describe('summarise', () => {
     expect(s.detail).toContain('World Economic Forum')
     expect(s.detail).toContain('does not mean the number is wrong')
   })
+  it('introduces a paper as a paper', () => {
+    const s = summarise(v({ sources: [{ id: 'doi:10.1/x', name: 'Daily steps', ais: ['A', 'B', 'C'] }] }), true)
+    expect(s.detail).toContain('leads back to one research paper, “Daily steps”.')
+  })
   it('uses the singular for one website', () => expect(summarise(v({ websites: 1 }), true).headline).toBe('3 AIs. 1 website. 1 source.'))
   it('points out when the numbers differ', () => expect(summarise(v({}), false).detail).toContain('numbers are not the same'))
   it('counts who shares', () => {
