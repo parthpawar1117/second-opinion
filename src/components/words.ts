@@ -31,6 +31,7 @@ export function explain(t: CheckResult): string {
     case 'several-credits': return `The page names more than one source for this number, including ${who}. We don’t count it.`
     case 'credit-nearby': return `${who} is named near the number, but not tied to it. We don’t count it.`
     case 'other-work': return `This is ${who}’s page, but it seems to be reporting a study by others. We don’t count it.`
+    case 'speech': return `This is a talk on ${who}’s site, and it doesn’t say where the number comes from. We don’t count it.`
     case 'footnote': return `This is ${who}’s page, but a footnote on the number may name someone else. We don’t count it.`
     case 'background': return 'This paper mentions the number as earlier work, not as its own finding. We don’t count it.'
     default: return 'The number is here, but the page does not say who produced it.'

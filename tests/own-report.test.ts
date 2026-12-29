@@ -45,6 +45,10 @@ describe("a site's own sum", () => {
     expect(await trace(site, '2.5%', page('I’ve calculated the share using public records. In 2019, naps were 2.5% of all sleep.'))).toMatchObject({ label: 'proved', origin: { name: 'Sleep in Data' } })
     expect(await trace(site, '2.5%', page('By our own estimates, naps are 2.5% of all sleep.'))).toMatchObject({ label: 'proved' })
   })
+  it('may be described in the paragraph just above', async () => {
+    const text = 'I’ve calculated the share using public records.</p><p>You can see it below. In 2019, naps were 2.5% of all sleep.'
+    expect(await trace(site, '2.5%', page(text))).toMatchObject({ label: 'proved', origin: { name: 'Sleep in Data' } })
+  })
   it('is not the source when someone else is quoted', async () => {
     expect((await trace(site, '2.5%', page('“We calculated that naps are 2.5% of all sleep,” said Dr Rao.'))).label).not.toBe('proved')
   })

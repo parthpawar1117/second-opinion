@@ -2,13 +2,14 @@ import { citationIn, creditsIn, namesIn, type Origin } from './credit'
 import type { Page } from './extract'
 import { findNumbers, sameNumber, type FoundNumber } from './numbers'
 import type { OpenResult, OpenStatus } from './open-page'
+import { isSpeech, ownReport, ownSum } from './own'
 import { paperId } from './papers'
 import { PUBLISHERS, publisherOfSite } from './publishers'
 import { sameSubject, subjectWords } from './subject'
 import { sentenceAt, sentenceRange } from './text'
 
 export type Label = 'proved' | 'likely' | 'unknown'
-export type Reason = 'not-opened' | 'number-missing' | 'not-in-summary' | 'other-number' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background' | 'footnote' | 'other-work'
+export type Reason = 'not-opened' | 'number-missing' | 'not-in-summary' | 'other-number' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background' | 'footnote' | 'other-work' | 'speech'
 export type Opener = (url: string) => Promise<OpenResult>
 export type Claim = Pick<FoundNumber, 'value' | 'step' | 'kind'> & {
   /** The AI's own words, used to check that a page means the same thing. */
@@ -71,6 +72,16 @@ function matches(claim: Claim, n: FoundNumber): boolean {
   return exact && ['mass', 'volume'].includes(claim.kind) && sameNumber({ ...claim, kind: 'count' }, n)
 }
 
+/** "4.99M" as a heading, with "in USD" on the next line. Three digits or more, so it is unlikely to be about something else. */
+function moneyNearby(claim: Claim, n: FoundNumber, page: Page, index: number): boolean {
+  const sign = SIGNS[claim.kind]
+  if (!sign || n.kind !== 'count' || n.value < 10_000 || Math.round((claim.value / claim.step) * 10) < 100) return false
+  if (!sameNumber({ ...claim, kind: 'count' }, n)) return false
+  const { text } = page.blocks[index]!
+  return sign.test(text.slice(Math.max(0, n.start - REACH), n.end + REACH)) || (text.length <= 20 && sign.test(page.blocks[index + 1]?.text.slice(0, REACH) ?? ''))
+}
+const SIGNS: Record<string, RegExp> = { 'money:INR': /₹|\b(?:INR|Rs|rupees?)\b/i, 'money:USD': /\$|\b(?:USD|dollars?)\b/i }
+
 const isRow = (text: string) => text.includes(' | ')
 
 /** "41.7" under a heading such as "Rate (%)". Whole numbers are too common to trust. */
@@ -88,7 +99,7 @@ function findClaim(claim: Claim, page: Page): Match[] {
   const topic = [page.title, ...page.blocks.slice(0, 5).map((b) => b.text.slice(0, REACH))]
   return page.blocks.flatMap((block, index) =>
     findNumbers(block.text)
-      .filter((n) => matches(claim, n) || percentInTable(claim, n, page, index))
+      .filter((n) => matches(claim, n) || percentInTable(claim, n, page, index) || moneyNearby(claim, n, page, index))
       .map((n) => {
         const range = sentenceRange(block.text, n.start, n.end)
         const from = Math.max(range[0], n.start - REACH)
@@ -142,6 +153,9 @@ function otherNumber(claim: Claim, page: Page): string[] {
   const all = page.blocks.flatMap((b) => findNumbers(b.text)).filter((n) => n.kind === claim.kind && n.value > 0)
   const times = (n: FoundNumber) => Math.max(n.value / claim.value, claim.value / n.value)
   if (all.some((n) => [7, 12, 30, 52, 365].some((t) => Math.abs(times(n) / t - 1) < 0.02))) return []
+
+  // "More than 47,000" is 47,187 rounded, not a different number.
+  if (all.some((n) => times(n) < 1.02)) return []
 
   const said = claim.about ?? ''
   const counted = findNumbers(said).filter((n) => sameNumber(claim, n)).map((n) => nounsAfter(said, n.end))
@@ -262,7 +276,13 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   const step = (m: Match): Step => ({ url: finalUrl, quote: m.quote })
 
   // 1. The sentence with the number names its source.
-  const everyCredit = found.map((m) => ({ m, credits: creditsIn(m.quote) })).filter((c) => c.credits.length > 0)
+  const creditsOf = (m: Match): Origin[] => {
+    const own = ownReport(finalUrl, m.quote)
+    const credits = creditsIn(m.quote)
+    // "IBM's 2025 Cost of a Data Breach Report" names one source, not two.
+    return own && !namesIn(m.quote).some((id) => id !== own.id && !id.startsWith('name:')) ? [own] : credits
+  }
+  const everyCredit = found.map((m) => ({ m, credits: creditsOf(m) })).filter((c) => c.credits.length > 0)
   // 37.9% rounds to 38%. If the page credits both, the one written as 38% is the number we want.
   const exact = everyCredit.filter(({ m }) => Math.abs(m.value - claim.value) <= Math.abs(claim.value) * 1e-9)
   const credited = exact.length ? exact : everyCredit
@@ -301,7 +321,14 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
     const paperBehind = other && (await linkedPaper())
     if (paperBehind) return paperBehind
     const own = other ? undefined : found.find((m) => !m.footnote)
+    if (own && isSpeech(page)) return result('likely', 'speech', { id: owner.id, name: owner.name }, [step(own)])
     return result(own ? 'proved' : 'likely', own ? null : other ? 'other-work' : 'footnote', { id: owner.id, name: owner.name }, [step(own ?? other ?? first)])
+  }
+
+  for (const m of found) {
+    const above = page.blocks[m.block - 1]?.text.slice(-REACH) ?? ''
+    const own = ownSum(finalUrl, page, `${above} ${m.before.slice(-REACH * 2)}${m.quote}`)
+    if (own) return result('proved', null, own, [{ url: finalUrl, quote: `${m.before.trim().slice(-REACH) || above} ${m.quote}`.trim() }])
   }
 
   // 4. The sentence links to a page that has the same number and a proved source.
@@ -330,6 +357,16 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   }
   const report = reportCredit(page)
   if (report) return result('proved', null, report, [step(first)])
+
+  // The site names its own report close by, and the page credits nobody else.
+  for (const m of found) {
+    const near = page.blocks.slice(Math.max(0, m.block - NEARBY_BEFORE), m.block + NEARBY_AFTER + 1)
+    const line = near.map((b) => b.text).find((t) => ownReport(finalUrl, t))
+    const own = line && ownReport(finalUrl, line)
+    const others = creditsAround(page, 0, page.blocks.length).filter((c) => own && c.id !== own.id && !/^name:.*\b(?:reports?|survey|index|study)$/.test(c.id))
+    const rival = own && namesIn(m.quote).some((id) => id !== own.id && !id.startsWith('name:'))
+    if (own && !rival && others.length === 0) return result('proved', null, own, [{ url: finalUrl, quote: `${m.quote} … ${line.slice(0, REACH)}` }])
+  }
 
   // 7. The page names a research paper elsewhere.
   const behind = await linkedPaper()
