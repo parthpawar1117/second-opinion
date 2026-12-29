@@ -45,38 +45,43 @@ Each link gets one of four labels:
 
 I have no regular users yet. What I have is a test you can run again.
 
-I tested the tool twice on questions it had never seen. **It failed the first test and passed the second.** Each time I locked the code, wrote down the real source of every link, committed that, and then ran the tool once.
+I tested it four times, each time on questions it had never seen. **It passed one test and failed three.** Each time I locked the code, wrote down the real source of every link, committed that, and then ran the tool once. All four results are published.
 
-| Result | First test | Second test |
+| Result | Test 1 | Test 2 | Test 3 | Test 4 |
+|---|---|---|---|---|
+| Links | 42 | 41 | 34 | 46 |
+| Proved, and right | 10 | 12 | 3 | 11 |
+| **Proved, but wrong** | **4** | **1** | **3** | **5** |
+| Missed: the page shows its source, the tool did not prove it | 21 | 21 | 17 | 14 |
+| Page shows no usable source, and the tool said so | 3 | 3 | 6 | 11 |
+| The page could not be checked by reading either | 4 | 4 | 5 | 5 |
+| **Right when it says "Proved"** | **10 of 14** | **12 of 13** | **3 of 6** | **11 of 16** |
+| Pairs of answers wrongly joined | 1 | 0 | 0 | 0 |
+
+The goal, set before every test, was at least 9 of every 10 "Proved" labels right and no more than 2 wrong joins. Over all four tests, 36 of 49 "Proved" labels were right. So please **read the sentence shown under each label** before you rely on it.
+
+**What the tool is best at.** Its headline, "these answers share one source", was wrong for one pair of answers in four tests.
+
+**What each test taught me:**
+
+| Test | What went wrong | What changed |
 |---|---|---|
-| Links | 42 | 41 |
-| Proved, and right | 10 | 12 |
-| **Proved, but wrong** | **4** | **1** |
-| Missed: the page shows its source, the tool did not prove it | 21 | 21 |
-| Page shows no usable source, and the tool said so | 3 | 3 |
-| The page could not be checked by reading either | 4 | 4 |
-| **Right when it says "Proved"** | **10 of 14** | **12 of 13** |
-| Pairs of answers wrongly joined | 1 | 0 |
+| 1 | WHO pages reported someone else's study, and the tool credited the WHO | It looks for signs of other people's work |
+| 2 | A UNICEF report gives its source in footnote 33, and the tool missed it | Not fixed yet |
+| 3 | It read the end of a report's title as an organisation, trusted a number from a speech, and credited a paper for the writer's own sum | It knows when a site names its own report, and no longer counts speeches |
+| 4 | A WHO page marks its number with a plain "(1)" that points to another institute. This caused 4 of the 5 mistakes | It follows the "(1)" to the reference list |
 
-The goal, set before both tests, was at least 9 of every 10 "Proved" labels right and no more than 2 wrong joins.
+**The current code is newer than test 4.** It fixes the mistakes from tests 3 and 4, but it has not had a hidden test of its own. On the old links it now looks much better, and that proves little, because I used those links to fix it.
 
-**What this does and does not show.** 13 labels is a small number: one more mistake would have failed the test. The tool is careful, not complete. When a page does show its source, it proves it only about one time in three, and says "Likely" or "Not known" for the rest.
+**The live site and the tests ran in different places.** The tests ran on my own computer in India. The live site runs on a server in Mumbai. On the 57 practice links, the two gave nearly the same results. If a site refuses our checker, the tool does not try to get around it. It shows "Not known", and you can paste the page's text instead.
 
-**What went wrong the first time.** Three of the four mistakes were the same one: a World Health Organization page reports someone else's study, and the tool credited the WHO because it was their website. I fixed that, taught it to read more kinds of credit, and then wrote 12 new questions for the second test.
+**"Different number" has not had a hidden test.** It stays off for research papers and very long reports, where the tool may miss a number that is there.
 
-**What went wrong the second time.** A UNICEF report gives its source in footnote 33. The tool missed the footnote and credited a ministry instead. This is not fixed yet.
-
-**The live site and the tests ran in different places.** Both hidden tests ran on my own computer in India. The live site runs on a server in Mumbai. On the 57 practice links, the two gave nearly the same results. If a site refuses our checker, the tool does not try to get around it. It shows "Not known", and you can paste the page's text instead.
-
-**What changed after the tests.** A friend's review on 29 December led to new rules: "a million" in words, following a linked article before guessing a nearby name, and the "Different number" label. The two test scores above are for the older code. "Different number" has not had a hidden test. It stays off for research papers and very long reports, where the tool may miss a number that is there.
-
-**Practice links always look better.** On 57 links I used while building, every "Proved" label was right. A score on your own practice links says very little.
-
-The tested code is tagged `hidden-test-code` and `hidden-test-2-code`. The real sources were recorded by an AI assistant reading each page, not by an independent person, so please check them: [first test](evaluation/hidden.csv), [second test](evaluation/hidden-2.csv), [practice](evaluation/practice.csv). Rules and notes: [PLAN.md](evaluation/PLAN.md).
+The tested code is tagged `hidden-test-code`, `hidden-test-2-code`, `hidden-test-3-code` and `hidden-test-4-code`. The real sources were recorded by an AI assistant reading each page, not by an independent person, so please check them: [test 1](evaluation/hidden.csv), [test 2](evaluation/hidden-2.csv), [test 3](evaluation/hidden-3.csv), [test 4](evaluation/hidden-4.csv), [practice](evaluation/practice.csv). Rules and notes: [PLAN.md](evaluation/PLAN.md).
 
 **An earlier mistake, already fixed.** A gold figure sat on the World Gold Council's own website, so the tool said the Council made it. A small footnote on the number credits *Metals Focus*. The tool now looks for footnotes, and a test keeps it that way.
 
-See every link and every miss: [first test](evaluation/results/hidden.md), [second test](evaluation/results/hidden-2.md), [practice](evaluation/results/practice.md).
+See every link and every miss: [test 1](evaluation/results/hidden.md), [test 2](evaluation/results/hidden-2.md), [test 3](evaluation/results/hidden-3.md), [test 4](evaluation/results/hidden-4.md), [practice](evaluation/results/practice.md).
 
 ## How is this different?
 
@@ -99,7 +104,7 @@ You need Node.js 22 or newer.
 ```bash
 npm install
 npm run dev        # then open http://localhost:3000
-npm test           # 245 tests, no internet needed
+npm test           # 315 tests, no internet needed
 npm run evaluate   # checks the 57 practice links on the live web
 ```
 
@@ -118,6 +123,7 @@ answer text → numbers and links → open page safely → find the number → w
 | Open a page or PDF safely | [src/core/open-page.ts](src/core/open-page.ts) |
 | Read a paper's official PubMed or Crossref record | [src/core/papers.ts](src/core/papers.ts) |
 | Find who a sentence credits | [src/core/credit.ts](src/core/credit.ts) |
+| Notice when a site speaks for its own report | [src/core/own.ts](src/core/own.ts) |
 | Follow a number to its source | [src/core/trace.ts](src/core/trace.ts) |
 | Join the answers | [src/core/verdict.ts](src/core/verdict.ts) |
 
@@ -131,7 +137,7 @@ Built with TypeScript, Next.js and React.
 - **It checks one number at a time,** not every claim in an answer.
 - **It checks who made a number, not what the number covers.** In the jobs example, 92 million is for every change in the job market, not AI alone.
 - **It misses sources** named far from the number, or in ways its rules do not know.
-- **It is best at Indian and global statistics in English.** It knows 91 publishers by name. Others work only when the page spells them out clearly.
+- **It is best at Indian and global statistics in English.** It knows 132 publishers by name. Others work only when the page spells them out clearly.
 - **One source does not mean wrong,** and different sources do not mean right. It never tells you what is true.
 - Two reports can share the same data underneath. The tool stops at the publisher the page credits.
 
