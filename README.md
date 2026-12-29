@@ -65,7 +65,7 @@ The goal, set before both tests, was at least 9 of every 10 "Proved" labels righ
 
 **What went wrong the second time.** A UNICEF report gives its source in footnote 33. The tool missed the footnote and credited a ministry instead. This is not fixed yet.
 
-**The live site can open fewer pages.** Both tests ran on my own computer in India. Some sites, such as the World Economic Forum, block the servers the live site runs on. Those links show "Not known", and you can paste the page's text instead.
+**The live site and the tests ran in different places.** Both hidden tests ran on my own computer in India. The live site runs on a server in Mumbai. On the 57 practice links, the two gave nearly the same results. If a site refuses our checker, the tool does not try to get around it. It shows "Not known", and you can paste the page's text instead.
 
 **Practice links always look better.** On 57 links I used while building, every "Proved" label was right. A score on your own practice links says very little.
 
