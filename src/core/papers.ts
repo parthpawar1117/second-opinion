@@ -92,17 +92,28 @@ function readJson(text: string | null): any {
   }
 }
 
+const PUBMED_GAP = 340
+let nextPubmed = 0
+
+/** PubMed allows three requests a second, so requests wait their turn. */
+async function waitForTurn(url: string): Promise<void> {
+  if (!url.startsWith(NCBI)) return
+  const turn = Math.max(Date.now(), nextPubmed)
+  nextPubmed = turn + PUBMED_GAP
+  await new Promise((r) => setTimeout(r, turn - Date.now()))
+}
+
 /** Fetches one official record. These two hosts are fixed, so no user address reaches this function. */
 export const getRecord: GetText = async (url) => {
   for (let attempt = 0; attempt < 3; attempt++) {
+    await waitForTurn(url)
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'SecondOpinion/0.1 (source checker)' } })
       if (response.ok) return await response.text()
-      if (response.status !== 429) return null
+      if (response.status !== 429 && response.status < 500) return null
     } catch {
-      return null
+      // A dropped connection gets another try below.
     }
-    // PubMed allows three requests a second.
     await new Promise((r) => setTimeout(r, 400 * (attempt + 1)))
   }
   return null

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { openPaper, paperId } from '../src/core/papers'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getRecord, openPaper, paperId } from '../src/core/papers'
 
 describe('paperId', () => {
   it.each([
@@ -39,5 +39,21 @@ describe('openPaper', () => {
   })
   it('gives up quietly when the record service is down', async () => {
     expect(await openPaper('https://pubmed.ncbi.nlm.nih.gov/29590460/', async () => null)).toBeNull()
+  })
+})
+
+describe('getRecord', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const url = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?id=1'
+  it('tries again after a dropped connection', async () => {
+    const fetch = vi.fn().mockRejectedValueOnce(new Error('dropped')).mockResolvedValue(new Response('record'))
+    vi.stubGlobal('fetch', fetch)
+    expect(await getRecord(url)).toBe('record')
+  })
+  it('sends PubMed no more than three requests a second', async () => {
+    const times: number[] = []
+    vi.stubGlobal('fetch', async () => (times.push(Date.now()), new Response('record')))
+    await Promise.all([1, 2, 3, 4].map(() => getRecord(url)))
+    expect(times[3]! - times[0]!).toBeGreaterThanOrEqual(950)
   })
 })
