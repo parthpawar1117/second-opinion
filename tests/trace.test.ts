@@ -234,3 +234,65 @@ describe('traceLink', () => {
     expect(r.label).toBe('unknown')
   })
 })
+
+describe('a name that is only nearby', () => {
+  const u = 'https://forum.example/a'
+  const paper = 'https://paper.example/b'
+  const page = `<p>In an <a href="${paper}">article published in The Guardian</a>, writers said 92 million bottles are bought.</p><p>A report by the Ellen MacArthur Foundation concluded that plastic will outweigh fish.</p>`
+  it('is not suggested when the sentence links to the article it took the number from', async () => {
+    const r = await trace(u, '92 million', { [u]: page, [paper]: '<p>Some 92 million bottles are bought.</p>' })
+    expect(r).toMatchObject({ label: 'unknown', reason: 'no-credit', origin: null })
+    expect(r.steps.map((s) => s.url)).toEqual([u, paper])
+  })
+  it('gives way to the name near the number in that article', async () => {
+    const r = await trace(u, '92 million', { [u]: page, [paper]: '<p>Some 92 million bottles are bought.</p><p>Sales will rise, according to Euromonitor International data.</p>' })
+    expect(r).toMatchObject({ label: 'likely', reason: 'credit-nearby', origin: { name: 'Euromonitor International' } })
+  })
+  it('is still suggested when the link does not hold the number', async () => {
+    expect(await trace(u, '92 million', { [u]: page, [paper]: '<p>Nothing here.</p>' })).toMatchObject({ label: 'likely', reason: 'credit-nearby' })
+  })
+})
+
+describe('a page that gives a different number', () => {
+  const u = 'https://www.weforum.org/x'
+  const filler = `<p>${'The report looks at the labour market and at skills. '.repeat(40)}</p>`
+  const about = 'How many jobs will AI replace? AI could displace 300 million jobs worldwide.'
+  const ask = (html: string, number = '300 million', words = about) => traceLink(u, { ...claim(number), about: words }, web({ [u]: html }))
+  const other = '<p>This is offset by the displacement of 92 million current jobs.</p>'
+  it('says so and shows what the page says instead', async () => {
+    const r = await ask(filler + other)
+    expect(r).toMatchObject({ label: 'unknown', reason: 'other-number', origin: null })
+    expect(r.steps).toEqual([{ url: u, quote: 'This is offset by the displacement of 92 million current jobs.' }])
+  })
+  it('compares what is counted, not the verb', async () => {
+    const r = await ask(filler + other, '300 million', 'How many jobs will AI replace? AI could replace the equivalent of 300 million full-time jobs.')
+    expect(r.reason).toBe('other-number')
+  })
+  it('shows the two nearest numbers, because the nearest may be about the opposite', async () => {
+    const r = await ask(`${filler}<p>New jobs will amount to 170 million jobs. Some 92 million jobs will go.</p><p>In all, 78 million jobs are added.</p><p>Again, 170 million jobs.</p>`)
+    expect(r.steps.map((s) => s.quote)).toEqual(['New jobs will amount to 170 million jobs.', 'Some 92 million jobs will go.'])
+  })
+  it('works for money', async () => {
+    const r = await ask(`${filler}<p>Traders expect Diwali sales of ₹6.50 lakh crore this season.</p>`, '₹7.5 lakh crore', 'Diwali sales reached ₹7.5 lakh crore this season.')
+    expect(r.steps[0]?.quote).toContain('6.50 lakh crore')
+  })
+  it.each([
+    ['the page counts something else in a sentence on the subject', `${filler}<p>This list of future jobs, displacement and AI covers 26 studies worldwide.</p>`, '300 million'],
+    ['only a place word follows both numbers', `${filler}<p>The role of AI jobs: it employs 200 million workers worldwide.</p>`, '300 million'],
+    ['the other number is on a wholly different scale', `${filler}<p>The displacement hit 156 jobs worldwide.</p>`, '300 million'],
+    ['the page is too short to be the whole text', other, '300 million'],
+    ['the document is very long', filler.repeat(40) + other, '300 million'],
+    ['the page has no number about the same thing', `${filler}<p>Some 92 million tourists came.</p>`, '300 million'],
+    ['the only other number is of another kind', `${filler}<p>The displacement of 9% of jobs.</p>`, '300 million'],
+    ['the digits are there in another form', `${filler}${other}<p>Total: 2 24 95.10 lakh</p>`, '22,495 crore'],
+    ['a table may leave out the unit', `${filler}${other}<table><tr><td>Jobs</td><td>300</td></tr></table>`, '300 million'],
+    ['a percent is written as a ratio', `${filler}<p>The displacement of 28% of jobs, or a ratio of 1.16.</p>`, '16%'],
+    ['a percent is written in words', `${filler}<p>The displacement of 28% of jobs, and one in five in cities.</p>`, '20%'],
+  ])('stays careful when %s', async (_, html, number) => {
+    expect((await ask(html, number)).reason).toBe('number-missing')
+  })
+  it('stays careful with a paper, because only its summary is read', async () => {
+    const open: Opener = async (url) => ({ status: 'ok', url, finalUrl: url, page: extractHtml(filler + other, url), paper: { id: 'doi:10.1/x', name: 'X' } })
+    expect((await traceLink(u, { ...claim('300 million'), about }, open)).reason).toBe('number-missing')
+  })
+})

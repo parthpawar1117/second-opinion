@@ -66,6 +66,7 @@ export const PUBLISHERS: Publisher[] = [
   p('omdia', 'Omdia', [], ['omdia.tech.informa.com']),
   p('canalys', 'Canalys', [], ['canalys.com']),
   p('gartner', 'Gartner', [], ['gartner.com']),
+  p('euromonitor', 'Euromonitor International', ['Euromonitor'], ['euromonitor.com']),
   p('statista', 'Statista', [], ['statista.com']),
   p('pwc', 'PwC', ['PricewaterhouseCoopers'], ['pwc.com', 'pwc.in']),
   p('kpmg', 'KPMG', [], ['kpmg.com']),

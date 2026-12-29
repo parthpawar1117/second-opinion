@@ -8,7 +8,7 @@ import { sameSubject, subjectWords } from './subject'
 import { sentenceAt, sentenceRange } from './text'
 
 export type Label = 'proved' | 'likely' | 'unknown'
-export type Reason = 'not-opened' | 'number-missing' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background' | 'footnote' | 'other-work'
+export type Reason = 'not-opened' | 'number-missing' | 'other-number' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background' | 'footnote' | 'other-work'
 export type Opener = (url: string) => Promise<OpenResult>
 export type Claim = Pick<FoundNumber, 'value' | 'step' | 'kind'> & {
   /** The AI's own words, used to check that a page means the same thing. */
@@ -91,6 +91,57 @@ function findClaim(claim: Claim, page: Page): Match[] {
   )
 }
 
+const MIN_WHOLE_PAGE = 1500
+/** In long reports the number may sit in a table that we read badly. */
+const MAX_SURE_PAGE = 60_000
+const IN_WORDS = /\b(?:half|third|quarter|fifth|tenth|double[sd]?|twice|(?:one|two|three|four|six|seven|eight|nine) (?:in|out of) )/i
+
+const PLACE_OR_TIME = /\b(?:worldwide|world|globally?|nationwide|annually|yearly|daily|every|each|full|time|new|current|currently|total|across|around)\b/gi
+/** What a number counts: "jobs" in "92 million current jobs". */
+const nounsAfter = (text: string, end: number) => subjectWords((/^(?:[\s*_-]+[\p{L}'’-]+){1,3}/u.exec(text.slice(end, end + 60))?.[0] ?? '').replace(PLACE_OR_TIME, ' '))
+
+/**
+ * The sentences, two at most, that show the page gives a different number for the same thing.
+ * Our reader can miss a number, so any sign that it may be there in another form gives none.
+ */
+function otherNumber(claim: Claim, page: Page): string[] {
+  const text = page.blocks.map((b) => b.text).join('\n')
+  const about = subjectWords(claim.about ?? '')
+  if (text.length < MIN_WHOLE_PAGE || text.length > MAX_SURE_PAGE || about.size < 2) return []
+
+  const digits = String(Math.round(claim.value / claim.step)).replace(/0+$/, '')
+  const joined = text.replace(/(?<=\d)[ ,.](?=\d)/g, '')
+  if (digits.length >= 3 && joined.includes(digits)) return []
+  const inTables = page.blocks.filter((b) => isRow(b.text)).flatMap((b) => findNumbers(b.text))
+  if (inTables.some((n) => [1, 1e3, 1e5, 1e6, 1e7, 1e9].some((unit) => n.value === claim.value / unit))) return []
+  if (claim.kind === 'percent') {
+    // 16% higher can be written as a ratio of 1.16, and 16% lower as 0.84.
+    const ratios = [1 + claim.value / 100, 1 - claim.value / 100].map((r) => r.toFixed(2))
+    if (IN_WORDS.test(text) || ratios.some((r) => text.includes(r))) return []
+  }
+
+  const said = claim.about ?? ''
+  const counted = findNumbers(said).filter((n) => sameNumber(claim, n)).map((n) => nounsAfter(said, n.end))
+  const nouns = new Set(counted.flatMap((c) => [...c]))
+  const needed = claim.kind === 'count' ? 1 : claim.kind === 'percent' ? 3 : 2
+
+  const close: { quote: string; value: number; shared: number; distance: number }[] = []
+  for (const block of page.blocks)
+    for (const n of findNumbers(block.text)) {
+      if (n.kind !== claim.kind || n.value <= 0) continue
+      const distance = Math.abs(Math.log10(n.value / claim.value))
+      if (distance > 1.5) continue
+      if (claim.kind === 'count' && ![...nounsAfter(block.text, n.end)].some((w) => nouns.has(w))) continue
+      const quote = sentenceAt(block.text, n.start, n.end)
+      const words = subjectWords(quote)
+      const shared = [...about].filter((w) => words.has(w)).length
+      if (quote.length <= REACH * 2 && shared >= needed) close.push({ quote, value: n.value, shared, distance })
+    }
+  close.sort((a, b) => b.shared - a.shared || a.distance - b.distance)
+  const second = close.find((c) => c.value !== close[0]!.value && c.quote !== close[0]!.quote)
+  return [close[0], second].flatMap((c) => c?.quote ?? [])
+}
+
 function creditsAround(page: Page, from: number, to: number): Origin[] {
   const all = new Map<string, Origin>()
   for (const block of page.blocks.slice(Math.max(0, from), to))
@@ -144,7 +195,11 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
 
   const found = findClaim(claim, page)
   const first = found[0]
-  if (!first) return result('unknown', 'number-missing', null, [])
+  if (!first) {
+    // We only read a paper's summary, so the full paper may still have the number.
+    const instead = paper ? [] : otherNumber(claim, page)
+    return instead.length ? result('unknown', 'other-number', null, instead.map((quote) => ({ url: finalUrl, quote }))) : result('unknown', 'number-missing', null, [])
+  }
   const step = (m: Match): Step => ({ url: finalUrl, quote: m.quote })
 
   // 1. The sentence with the number names its source.
@@ -192,12 +247,14 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
 
   // 4. The sentence links to a page that has the same number and a proved source.
   const visited = [...seen, url, finalUrl]
+  let passedOn: Trace | null = null
   if (seen.length < MAX_HOPS * 2)
     for (const m of found)
       for (const link of m.links) {
         if (visited.includes(link)) continue
         const next = await traceLink(link, claim, open, visited)
         if (next.label === 'proved') return result('proved', null, next.origin, [step(m), ...next.steps])
+        if (next.label === 'likely' || next.reason === 'no-credit') passedOn ??= result(next.label, next.reason, next.origin, [step(m), ...next.steps])
       }
 
   // 5. "The report said", on a page that has credited only one publisher so far.
@@ -219,7 +276,10 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   const behind = await linkedPaper()
   if (behind) return behind
 
-  // 8. A credit close by is a hint, never proof.
+  // 8. The number came from the linked page, so a name near it here is not a hint.
+  if (passedOn) return passedOn
+
+  // 9. A credit close by is a hint, never proof.
   for (const m of found) {
     const near = creditsAround(page, m.block - NEARBY_BEFORE, m.block + NEARBY_AFTER + 1)
     if (near.length === 1) return result('likely', 'credit-nearby', near[0]!, [step(m)])
