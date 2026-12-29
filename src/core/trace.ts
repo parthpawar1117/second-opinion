@@ -8,7 +8,7 @@ import { sameSubject, subjectWords } from './subject'
 import { sentenceAt, sentenceRange } from './text'
 
 export type Label = 'proved' | 'likely' | 'unknown'
-export type Reason = 'not-opened' | 'number-missing' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background'
+export type Reason = 'not-opened' | 'number-missing' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background' | 'footnote'
 export type Opener = (url: string) => Promise<OpenResult>
 export type Claim = Pick<FoundNumber, 'value' | 'step' | 'kind'> & {
   /** The AI's own words, used to check that a page means the same thing. */
@@ -34,6 +34,8 @@ interface Match {
   block: number
   quote: string
   links: string[]
+  /** A footnote mark follows the number. */
+  footnote: boolean
 }
 
 const MAX_HOPS = 2
@@ -42,6 +44,7 @@ const NEARBY_AFTER = 3
 /** PDF text can run on for pages. A credit further away than this is not about the number. */
 const REACH = 300
 const MAX_PAPERS = 4
+const FOOTNOTE = /^[[(]?\d{1,3}[\])]?$/
 const BACKGROUND = /^(?:background|context|introduction|importance|objectives?|aims?|purpose)\b/i
 const THE_REPORT_SAID =
   /\b(?:the|this|that)\s+(?:same\s+|latest\s+)?(?:report|study|survey|ministry|agency|bureau|board|department|council|analysis|paper|authors?)(?:\s+(?:has|have|also))*\s+(?:said|says|stated|states|noted|notes|found|finds|show(?:s|ed)|estimate[sd]?|revealed|reveals|added|puts?)\b/i
@@ -69,6 +72,7 @@ function findClaim(claim: Claim, page: Page): Match[] {
           block: index,
           quote: sentenceAt(block.text.slice(from, to), n.start - from, n.end - from),
           links: block.links.filter((l) => l.start >= from && l.start < to).map((l) => l.url),
+          footnote: block.links.some((l) => l.start >= n.end && l.start <= to && FOOTNOTE.test(l.text.trim())),
         }
       })
       .filter((m) => {
@@ -111,7 +115,10 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
 
   // 3. The page belongs to the publisher and credits nobody else for the number.
   const owner = publisherOfSite(finalUrl)
-  if (owner) return result('proved', null, { id: owner.id, name: owner.name }, [step(first)])
+  if (owner) {
+    const own = found.find((m) => !m.footnote)
+    return result(own ? 'proved' : 'likely', own ? null : 'footnote', { id: owner.id, name: owner.name }, [step(own ?? first)])
+  }
 
   // 4. The sentence links to a page that has the same number and a proved source.
   const visited = [...seen, url, finalUrl]

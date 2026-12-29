@@ -24,6 +24,11 @@ describe('traceLink', () => {
     const u = 'https://www.weforum.org/x'
     expect(await trace(u, '5 million', { [u]: '<p>The WHO estimates 5 million cases.</p>' })).toMatchObject({ label: 'proved', origin: { id: 'who' } })
   })
+  it("does not credit a publisher's own page when a footnote on the number may name someone else", async () => {
+    const u = 'https://www.gold.org/x'
+    const page = '<p>Households hold up to 25,000 tonnes.<a href="#footnote-3">3</a> It is no surprise.</p><p>3Metals Focus</p>'
+    expect(await trace(u, '25,000 tonnes', { [u]: page })).toMatchObject({ label: 'likely', reason: 'footnote' })
+  })
   it('follows a link in the sentence to the page behind it', async () => {
     const r = await trace('https://news.example/a', '6,789 startups', {
       'https://news.example/a': '<p>Only 6,789 startups were <a href="https://www.pib.gov.in/r?PRID=1">recorded as dissolved</a>.</p>',

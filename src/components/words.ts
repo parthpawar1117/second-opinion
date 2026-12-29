@@ -25,6 +25,7 @@ export function explain(t: CheckResult): string {
     case 'number-missing': return 'We opened this page but did not find this number on it.'
     case 'several-credits': return `The page names more than one source for this number, including ${who}. We don’t count it.`
     case 'credit-nearby': return `${who} is named near the number, but not tied to it. We don’t count it.`
+    case 'footnote': return `This is ${who}’s page, but a footnote on the number may name someone else. We don’t count it.`
     case 'background': return 'This paper mentions the number as earlier work, not as its own finding. We don’t count it.'
     default: return 'The number is here, but the page does not say who produced it.'
   }
