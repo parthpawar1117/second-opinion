@@ -1,5 +1,7 @@
 # Second Opinion
 
+**Try it: [second-opinion-silk.vercel.app](https://second-opinion-silk.vercel.app)** (no account needed)
+
 > You ask ChatGPT, Gemini and Perplexity the same question. All three say 47%. They link to five different websites. It feels settled. Then you open the links, and all five lead back to one research paper.
 
 **Paste two or three AI answers. See who really made the number.**
@@ -63,6 +65,8 @@ The goal, set before both tests, was at least 9 of every 10 "Proved" labels righ
 
 **What went wrong the second time.** A UNICEF report gives its source in footnote 33. The tool missed the footnote and credited a ministry instead. This is not fixed yet.
 
+**The live site can open fewer pages.** Both tests ran on my own computer in India. Some sites, such as the World Economic Forum, block the servers the live site runs on. Those links show "Not known", and you can paste the page's text instead.
+
 **Practice links always look better.** On 57 links I used while building, every "Proved" label was right. A score on your own practice links says very little.
 
 The tested code is tagged `hidden-test-code` and `hidden-test-2-code`. The real sources were recorded by an AI assistant reading each page, not by an independent person, so please check them: [first test](evaluation/hidden.csv), [second test](evaluation/hidden-2.csv), [practice](evaluation/practice.csv). Rules and notes: [PLAN.md](evaluation/PLAN.md).
@@ -92,7 +96,7 @@ You need Node.js 22 or newer.
 ```bash
 npm install
 npm run dev        # then open http://localhost:3000
-npm test           # 209 tests, no internet needed
+npm test           # 214 tests, no internet needed
 npm run evaluate   # checks the 57 practice links on the live web
 ```
 
