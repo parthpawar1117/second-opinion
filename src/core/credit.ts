@@ -56,6 +56,8 @@ function mentions(sentence: string): Mention[] {
     const lead = LEADING.exec(m[0])?.[0].length ?? 0
     const name = m[0].slice(lead).replace(/['’]s?$/, '')
     const start = m.index + lead
+    // "Cost of a Data Breach Report" starts with small words, so only its end was caught.
+    if (/\b(?:of|on|in|for)\s+(?:an?|the)\s+$/.test(sentence.slice(0, m.index)) && /\b(?:Report|Survey|Index|Study)$/.test(name)) continue
     if (/\s/.test(name) && ORG_WORD.test(name) && !ROLE.test(name) && free(start, start + name.length))
       found.push({ id: `name:${name.toLowerCase().replace(/\s+/g, ' ')}`, name, start, end: start + name.length })
   }
