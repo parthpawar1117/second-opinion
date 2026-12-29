@@ -105,3 +105,26 @@ Decided in advance:
 - Three links the tool could not open were read in a normal browser. Five links on five sites ask visitors to prove they are human; those were not read and are not scored.
 - The real sources were read by the AI assistant that also helped write the code.
 - These links are now practice links.
+
+## Fourth hidden test
+
+The third test failed because the tool did not see when a site speaks for its own report. General rules were added for that. This test checks them on questions nobody has tried on the tool. The goal and the rules are the same as before.
+
+1. How many people in the world have depression?
+2. What percentage of emails are spam?
+3. How many people in the world have no internet access?
+4. How much of the world's wealth does the richest 1% own?
+5. How much does regular exercise lower the risk of dementia?
+6. How many refugees are there in the world?
+7. What percentage of Indian households own a car?
+8. How many hours a week do Indians work on average?
+9. What percentage of online reviews are fake?
+10. How much forest does the world lose every year?
+11. What percentage of adults in the world cannot read?
+12. How much money do families in India spend on a child's education every year?
+
+Decided in advance:
+
+- The tool is locked at the tag `hidden-test-4-code`.
+- The question is given to the tool together with each answer, because the live site does this. The first three tests left it out for most answers.
+- The other decisions are the same as for the third test: real sources committed first, one run, and the result published whether it passes or fails.
