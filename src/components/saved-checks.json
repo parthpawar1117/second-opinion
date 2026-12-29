@@ -1,0 +1,104 @@
+{
+  "jobs": {
+    "92 million|https://www.weforum.org/publications/the-future-of-jobs-report-2025/2-jobs-outlook": {
+      "url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/2-jobs-outlook",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "wef",
+        "name": "World Economic Forum"
+      },
+      "steps": [
+        {
+          "url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/2-jobs-outlook",
+          "quote": "This growth is expected to be offset by the displacement of 92 million current jobs, or 8% of total employment, resulting in a net growth of 78 million jobs (7% of today’s total employment) by 2030, Figure 2.1 illustrates the total number of jobs expected to be created and displaced due to labour-market transformation relative to total employment today."
+        }
+      ]
+    },
+    "92 million|https://jobzonerisk.com/stats/what-jobs-will-ai-replace-by-2030": {
+      "url": "https://jobzonerisk.com/stats/what-jobs-will-ai-replace-by-2030",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "wef",
+        "name": "World Economic Forum"
+      },
+      "steps": [
+        {
+          "url": "https://jobzonerisk.com/stats/what-jobs-will-ai-replace-by-2030",
+          "quote": "By 2030, the World Economic Forum projects 92 million jobs will be displaced by technology — and 170 million new ones created."
+        }
+      ]
+    }
+  },
+  "steps": {
+    "47%|https://pubmed.ncbi.nlm.nih.gov/40713949/": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40713949/",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "doi:10.1016/s2468-2667(25)00164-1",
+        "name": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis"
+      },
+      "steps": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40713949/",
+          "quote": "Based on our meta-analyses, compared with 2000 steps per day, 7000 steps per day was associated with a 47% lower risk of all-cause mortality (HR 0·53 [95% CI 0·46-0·60]; I2=36·3; 14 studies), a 25% lower risk of cardiovascular disease incidence (HR 0·75 [0·67-0·85]; I2=38·3%; six studies), a 47% lower risk of cardiovascular disease mortality (HR 0·53 [0·37-0·77]; I2=78·2%; three studies), a non-signific"
+        }
+      ]
+    },
+    "47%|https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext": {
+      "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "doi:10.1016/s2468-2667(25)00164-1",
+        "name": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis"
+      },
+      "steps": [
+        {
+          "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext",
+          "quote": "Based on our meta-analyses, compared with 2000 steps per day, 7000 steps per day was associated with a 47% lower risk of all-cause mortality (HR 0·53 [95% CI 0·46-0·60]; I2=36·3; 14 studies), a 25% lower risk of cardiovascular disease incidence (HR 0·75 [0·67-0·85]; I2=38·3%; six studies), a 47% lower risk of cardiovascular disease mortality (HR 0·53 [0·37-0·77]; I2=78·2%; three studies), a non-signific"
+        }
+      ]
+    }
+  },
+  "internet": {
+    "958 million|https://www.iamai.in/media/press-releases/india-s-internet-user-base-reaches-cusp-of-1-billion-led-by-ai-adoption": {
+      "url": "https://www.iamai.in/media/press-releases/india-s-internet-user-base-reaches-cusp-of-1-billion-led-by-ai-adoption",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "iamai",
+        "name": "Internet and Mobile Association of India"
+      },
+      "steps": [
+        {
+          "url": "https://www.iamai.in/media/press-releases/india-s-internet-user-base-reaches-cusp-of-1-billion-led-by-ai-adoption",
+          "quote": "The Internet in India 2024 report by IAMAI and Kantar finds India has 958 million active internet users driven by AI and rural growth."
+        }
+      ]
+    },
+    "1,133.54 million|https://www.trai.gov.in/sites/default/files/2026-12/QPIR_01122026.pdf": {
+      "url": "https://www.trai.gov.in/sites/default/files/2026-12/QPIR_01122026.pdf",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "trai",
+        "name": "Telecom Regulatory Authority of India"
+      },
+      "steps": [
+        {
+          "url": "https://www.trai.gov.in/sites/default/files/2026-12/QPIR_01122026.pdf",
+          "quote": "Total number of Internet1 subscribers increased from 1114.17 million at the end of June 2026 to 1133.54 million at the end of September 2026, registering a quarterly rate of growth of 1.74%."
+        }
+      ]
+    }
+  }
+}

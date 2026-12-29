@@ -1,0 +1,31 @@
+import type { CheckResult } from '../core/check'
+
+const site = (url: string) => new URL(url).hostname.replace(/^www\./, '')
+export { site }
+
+export const LABELS = { proved: 'Proved', likely: 'Likely', unknown: 'Not known' } as const
+
+const OPEN_PROBLEM: Record<string, string> = {
+  blocked: 'This site does not let tools read the page.',
+  'not-found': 'This page does not exist any more.',
+  timeout: 'This page took too long to open.',
+  'too-large': 'This file is too large to check.',
+  unsupported: 'This link is not a web page or PDF.',
+  unsafe: 'This link is not a public web page.',
+  empty: 'This page opened, but had no text we could read.',
+  failed: 'This page did not open.',
+}
+
+export function explain(t: CheckResult): string {
+  const who = t.origin?.name
+  if (t.label === 'proved')
+    return t.steps.length > 1 ? `This page links to another page with the same number, which leads to ${who}.` : `The page ties this number to ${who}.`
+  switch (t.reason) {
+    case 'not-opened': return OPEN_PROBLEM[t.status] ?? OPEN_PROBLEM.failed!
+    case 'number-missing': return 'We opened this page but did not find this number on it.'
+    case 'several-credits': return `The page names more than one source for this number, including ${who}. We don’t count it.`
+    case 'credit-nearby': return `${who} is named near the number, but not tied to it. We don’t count it.`
+    case 'background': return 'This paper mentions the number as earlier work, not as its own finding. We don’t count it.'
+    default: return 'The number is here, but the page does not say who produced it.'
+  }
+}
