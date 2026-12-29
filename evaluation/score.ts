@@ -7,7 +7,7 @@ import type { Label, Reason } from '../src/core/trace'
 export interface Checked {
   question: string
   ai: string
-  /** Who made the number. "none" means the page does not show it. "?" means the page could not be checked by reading. */
+  /** Who made the number. "A = B" gives two names for one source. "none" means the page does not show it. "?" means the page could not be checked by reading. */
   truth: string
   label: Label
   origin: Origin | null
@@ -34,7 +34,9 @@ function idOf(name: string): string {
   const wanted = plain(name)
   return PUBLISHERS.find((p) => p.id === wanted || p.aliases.some((a) => plain(a) === wanted))?.id ?? wanted
 }
-const matches = (truth: string, origin: Origin) => idOf(truth) === plain(origin.id) || idOf(truth) === idOf(origin.name)
+const idsOf = (truth: string) => truth.split(' = ').map(idOf)
+const matches = (truth: string, origin: Origin) => idsOf(truth).some((id) => id === plain(origin.id) || id === idOf(origin.name))
+const sameTruth = (a: string, b: string) => a !== 'none' && idsOf(a).some((id) => idsOf(b).includes(id))
 
 export function score(rows: Checked[]): Score {
   const result: Score = { links: rows.length, right: 0, wrong: [], missed: 0, rightlyUnproved: 0, unchecked: 0, wrongJoins: [] }
@@ -47,7 +49,7 @@ export function score(rows: Checked[]): Score {
   const proved = rows.filter((r) => r.label === 'proved' && r.origin && r.truth !== '?')
   proved.forEach((a, i) => {
     for (const b of proved.slice(i + 1))
-      if (a.question === b.question && a.ai !== b.ai && a.origin!.id === b.origin!.id && (idOf(a.truth) !== idOf(b.truth) || a.truth === 'none')) result.wrongJoins.push([a, b])
+      if (a.question === b.question && a.ai !== b.ai && a.origin!.id === b.origin!.id && !sameTruth(a.truth, b.truth)) result.wrongJoins.push([a, b])
   })
   return result
 }

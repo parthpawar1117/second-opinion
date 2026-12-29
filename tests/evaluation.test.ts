@@ -10,6 +10,12 @@ describe('score', () => {
   it('matches a paper by its DOI', () => {
     expect(score([row({ truth: '10.1016/S2468-2667(25)00164-1', origin: { id: 'doi:10.1016/s2468-2667(25)00164-1', name: 'Daily steps' } })]).right).toBe(1)
   })
+  it('accepts any name written down for the same source', () => {
+    const nss = { id: 'name:national sample survey', name: 'National Sample Survey' }
+    expect(score([row({ truth: 'MoSPI = National Sample Survey', origin: nss })]).right).toBe(1)
+    expect(score([row({ truth: 'MoSPI = National Sample Survey', origin: nss }), row({ ai: 'B', truth: 'National Sample Survey', origin: nss })]).wrongJoins).toHaveLength(0)
+    expect(score([row({ truth: 'MoSPI = National Sample Survey' })]).wrong).toHaveLength(1)
+  })
   it('counts the wrong source, and any source for a page that names none', () => {
     expect(score([row({ truth: 'Gallup' }), row({ truth: 'none' })]).wrong).toHaveLength(2)
   })
