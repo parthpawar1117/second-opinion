@@ -73,3 +73,12 @@ describe('sameNumber', () => {
     expect(same('₹500 crore', '$5 billion')).toBe(false)
   })
 })
+
+describe('sameNumber with decimals cut off', () => {
+  const same = (a: string, b: string) => sameNumber(findNumbers(a)[0]!, findNumbers(b)[0]!)
+  it('matches a long exact number', () => {
+    expect(same('13,97,955 tonnes', '13,97,955.59 tonnes')).toBe(true)
+    expect(same('13,97,955.59 tonnes', '13,97,955 tonnes')).toBe(true)
+  })
+  it.each([['37%', '37.9%'], ['5 million', '5.9 million'], ['13,97,955 tonnes', '13,97,956.59 tonnes'], ['1.85 lakh', '1,85,900']])('does not match %s and %s', (a, b) => expect(same(a, b)).toBe(false))
+})

@@ -114,5 +114,8 @@ export function sameNumber(a: Pick<FoundNumber, 'value' | 'step' | 'kind'>, b: P
   const floatNoise = Math.max(Math.abs(a.value), Math.abs(b.value)) * 1e-9
   // Two numbers written equally precisely must be equal, not merely close.
   if (Math.abs(a.step - b.step) <= floatNoise) return Math.abs(a.value - b.value) <= floatNoise
-  return Math.abs(a.value - b.value) <= allowed + floatNoise
+  if (Math.abs(a.value - b.value) <= allowed + floatNoise) return true
+  // "13,97,955" for 13,97,955.59: the decimals were cut off, not rounded. Only a long whole number is this exact.
+  const [whole, exact] = a.step > b.step ? [a, b] : [b, a]
+  return whole.step === 1 && whole.value >= 10_000 && Math.floor(exact.value) === whole.value
 }
