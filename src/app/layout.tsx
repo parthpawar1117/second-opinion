@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next'
-import { Atkinson_Hyperlegible, Bricolage_Grotesque } from 'next/font/google'
+import { Bricolage_Grotesque, Figtree } from 'next/font/google'
 import type { ReactNode } from 'react'
 import './globals.css'
 
-const body = Atkinson_Hyperlegible({ subsets: ['latin'], weight: ['400', '700'], variable: '--body', display: 'swap' })
+const body = Figtree({ subsets: ['latin'], variable: '--body', display: 'swap' })
 const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--display', display: 'swap' })
 
 export const metadata: Metadata = {
