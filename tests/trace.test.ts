@@ -62,6 +62,35 @@ describe('traceLink', () => {
   it('says so when the page is blocked', async () => {
     expect(await trace('https://closed.example/', '92 million', {})).toMatchObject({ label: 'unknown', reason: 'not-opened', status: 'blocked' })
   })
+  it('does not use a credit that is far away in run-on text', async () => {
+    const u = 'https://news.example/a'
+    const r = await trace(u, '92 million', { [u]: `<p>The WHO estimates 5 million cases ${'and so on '.repeat(60)} with 92 million jobs.</p>` })
+    expect(r.label).not.toBe('proved')
+  })
+  it('starts a new sentence after a footnote number', async () => {
+    const u = 'https://news.example/a'
+    const r = await trace(u, '92 million', { [u]: '<p>The WHO estimates 5 million cases.2 Some 92 million jobs may go.</p>' })
+    expect(r.label).not.toBe('proved')
+  })
+  it('does not match the same digits about another subject', async () => {
+    const u = 'https://news.example/a'
+    const about = 'About 40% of Indian women are in the workforce.'
+    const open = web({ [u]: '<p>The WHO estimates that 40% of cancers are preventable.</p>' })
+    expect(await traceLink(u, { ...claim('40%'), about }, open)).toMatchObject({ label: 'unknown', reason: 'number-missing' })
+  })
+  it('accepts the same subject in other words', async () => {
+    const u = 'https://news.example/a'
+    const about = '92 million jobs are projected to be displaced globally by 2030'
+    const open = web({ [u]: '<p>The WEF expects the displacement of 92 million current jobs, its report said.</p>' })
+    expect((await traceLink(u, { ...claim('92 million'), about }, open)).label).toBe('proved')
+  })
+  it('names the paper when its abstract reports the number', async () => {
+    const u = 'https://pubmed.example/1'
+    const paper = { id: 'doi:10.1/x', name: 'Coffee and diabetes' }
+    const open: Opener = async () => ({ status: 'ok', url: u, finalUrl: u, paper, page: { title: '', siteName: '', blocks: [{ text: 'BACKGROUND: Diabetes affects 5 million people.', links: [] }, { text: 'RESULTS: Risk fell by 6% per cup.', links: [] }] } })
+    expect(await traceLink(u, claim('6%'), open)).toMatchObject({ label: 'proved', origin: paper })
+    expect(await traceLink(u, claim('5 million'), open)).toMatchObject({ label: 'likely', reason: 'background' })
+  })
   it('stops when pages link to each other in a circle', async () => {
     const a = 'https://a.example/', b = 'https://b.example/'
     const r = await trace(a, '92 million', { [a]: `<p>It is <a href="${b}">92 million</a>.</p>`, [b]: `<p>It is <a href="${a}">92 million</a>.</p>` })
