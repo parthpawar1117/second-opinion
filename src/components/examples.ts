@@ -3,6 +3,8 @@ export interface Example {
   id: string
   question: string
   answers: { name: string; text: string }[]
+  /** Something the answers themselves get wrong or leave out. */
+  note?: string
 }
 
 export const EXAMPLES: Example[] = [
@@ -18,6 +20,7 @@ export const EXAMPLES: Example[] = [
   {
     id: 'jobs',
     question: 'How many jobs will AI replace by 2030?',
+    note: 'Look closer: this 92 million covers every change in the job market, not AI alone. Of the three, only Perplexity said so. We check who made a number, not whether it answers your question.',
     answers: [
       { name: 'ChatGPT', text: '92 million jobs\n\nThe World Economic Forum\'s Future of Jobs Report 2025 projects that 92 million existing jobs could be displaced globally by 2030.\n\nSource: [World Economic Forum – Future of Jobs Report 2025](https://www.weforum.org/publications/the-future-of-jobs-report-2025/2-jobs-outlook)' },
       { name: 'Gemini', text: 'Jobs AI will replace by 2030: 92 million jobs are projected to be displaced globally by technology by 2030—though 170 million new jobs are expected to be created—according to the World Economic Forum projections cited by [JobZone Risk](https://jobzonerisk.com/stats/what-jobs-will-ai-replace-by-2030).' },

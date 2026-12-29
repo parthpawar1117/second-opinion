@@ -14,7 +14,8 @@ export default function Home() {
         <dl>
           <div><dt><span className="tag proved">Proved</span></dt><dd>The page itself ties the number to its source. Only these count in the result.</dd></div>
           <div><dt><span className="tag likely">Likely</span></dt><dd>A source is named close by, but the page does not tie it to the number. We show it and don’t count it.</dd></div>
-          <div><dt><span className="tag unknown">Not known</span></dt><dd>The page is blocked, the number is missing or no source is named. We never guess.</dd></div>
+          <div><dt><span className="tag unknown">Not known</span></dt><dd>The page is blocked, we could not find the number or no source is named. We never guess.</dd></div>
+          <div><dt><span className="tag other">Different number</span></dt><dd>We read the page. We did not find the AI’s number, and the page gives a different one. We show it so you can judge.</dd></div>
         </dl>
         <p>No AI makes this decision. Fixed rules read the pages, and every step shows the sentence they used.</p>
         <p><strong>One source does not mean wrong.</strong> Official counts often have only one source. It means the AIs did not confirm each other.</p>

@@ -35,7 +35,7 @@ select { background: var(--paper); border: 1px solid var(--line); border-radius:
 .box > select { font-weight: 700; align-self: flex-start; }
 textarea { width: 100%; border: 1px solid var(--line); border-radius: .5rem; padding: .65rem; resize: vertical; background: #fff; }
 .box textarea { font-size: 1rem; } textarea::placeholder { color: #61718a; }
-.found select { max-width: 9.5rem; }
+.found label { flex: 1 1 100%; } .found select { display: block; width: 100%; margin-top: .25rem; }
 .found { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; font-size: .97rem; } .warn { color: var(--one); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; } .hint { color: var(--soft); }
 .privacy { margin-top: .75rem; font-size: .95rem; color: var(--soft); }
@@ -46,6 +46,7 @@ textarea { width: 100%; border: 1px solid var(--line); border-radius: .5rem; pad
 .headline { font-size: clamp(2rem, 6vw, 3.6rem); letter-spacing: -.03em; font-weight: 750; }
 .headline.one-source { color: var(--one); } .headline.different { color: var(--ok); }
 .detail { max-width: 42rem; margin-top: .75rem; font-size: 1.15rem; }
+.aside { max-width: 42rem; margin-top: .9rem; padding: .7rem .9rem; background: var(--maybe-soft); border-radius: .5rem; }
 .saved { margin-top: 1.5rem; color: var(--soft); }
 
 .map { margin: 2rem 0 1.25rem; }
@@ -56,7 +57,7 @@ textarea { width: 100%; border: 1px solid var(--line); border-radius: .5rem; pad
 .lanes svg { width: 100%; height: 100%; overflow: visible; }
 .lanes path { fill: none; stroke: #7d90ab; stroke-width: 2; vector-effect: non-scaling-stroke; } .lanes path.proved { stroke: var(--one); stroke-width: 3; } .lanes path.likely { stroke-dasharray: 5 5; }
 .node { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .35rem .6rem; line-height: 1.2; font-size: .98rem; min-width: 0; }
-.node span, .node b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .node small { display: block; font-size: .88rem; color: var(--soft); }
+.node span, .node b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .node small { display: block; font-size: .88rem; color: var(--soft); } .node small.warn { color: var(--one); }
 .node.source.proved { background: var(--one); border-color: var(--one); color: #fff; font-weight: 700; } .node.source.likely { border-style: dashed; border-color: var(--soft); background: transparent; }
 
 .proof { display: grid; gap: 1.75rem; margin-top: 1rem; } .proof > li > ul { margin-top: .6rem; display: grid; gap: .75rem; }
@@ -64,11 +65,11 @@ mark { background: #ffe08a; color: inherit; padding: 0 .2em; border-radius: .2em
 .evidence { background: var(--card); border: 1px solid var(--line); border-radius: .7rem; padding: .9rem 1rem; display: grid; gap: .5rem; min-width: 0; }
 .where { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; } .where a { overflow-wrap: anywhere; } .note { color: var(--soft); font-size: .95rem; }
 .tag { display: inline-block; border-radius: .35rem; padding: .1rem .5rem; font-weight: 700; font-size: .93rem; white-space: nowrap; }
-.tag.proved { background: var(--ok-soft); color: var(--ok); } .tag.likely { background: var(--maybe-soft); color: var(--maybe); } .tag.unknown { background: var(--none-soft); color: var(--ink); }
+.tag.proved { background: var(--ok-soft); color: var(--ok); } .tag.likely { background: var(--maybe-soft); color: var(--maybe); } .tag.other { background: var(--one-soft); color: #a82414; } .tag.unknown { background: var(--none-soft); color: var(--ink); }
 blockquote { margin: 0; padding: .1rem 0 .1rem .9rem; border-left: 3px solid var(--line); overflow-wrap: anywhere; } cite { font-style: normal; color: var(--soft); }
 summary { cursor: pointer; text-decoration: underline; text-underline-offset: .18em; } details form { display: grid; gap: .6rem; justify-items: start; margin-top: .5rem; }
 
-.notes { margin-top: 4rem; display: grid; gap: 1rem; max-width: 46rem; } dl { margin: 0; display: grid; gap: .7rem; } dl div { display: grid; grid-template-columns: 6.5rem 1fr; gap: .75rem; } dd { margin: 0; }
+.notes { margin-top: 4rem; display: grid; gap: 1rem; max-width: 46rem; } dl { margin: 0; display: grid; gap: .7rem; } dl div { display: grid; grid-template-columns: 9.5rem 1fr; gap: .75rem; } dd { margin: 0; }
 
 @media (max-width: 34rem) {
   .lanes { grid-template-columns: 5.1rem 1.1rem minmax(0, 1.15fr) 1.1rem minmax(0, 1fr); }

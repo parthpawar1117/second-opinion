@@ -5,12 +5,12 @@ import { readAnswer, type Answer, type AnswerNumber } from '../core/answer'
 import type { CheckResult } from '../core/check'
 import { sameNumber } from '../core/numbers'
 import { summarise } from '../core/summary'
-import { judge } from '../core/verdict'
+import { judge, otherNumbers } from '../core/verdict'
 import { EXAMPLES, type Example } from './examples'
 import { textWithLinks } from './paste'
 import savedChecks from './saved-checks.json'
 import { SourceMap } from './SourceMap'
-import { explain, LABELS, site } from './words'
+import { explain, site, tagOf } from './words'
 
 const NAMES = ['ChatGPT', 'Gemini', 'Perplexity', 'Claude', 'Copilot', 'Grok', 'Other AI']
 const MAX_LINKS = 5
@@ -35,7 +35,8 @@ function toRows(boxes: Box[], read: Answer[], question: string): Row[] {
   return boxes.flatMap((box, i) => {
     const answer = read[i]!
     const number = box.pick === null ? answer.main : answer.numbers[box.pick]
-    return number ? [{ name: box.name, number, about: `${question} ${box.text}`.slice(0, 2000), links: answer.links.slice(0, MAX_LINKS).map((l) => l.url) }] : []
+    const links = answer.links.slice(0, MAX_LINKS).map((l) => l.url)
+    return number && links.length ? [{ name: box.name, number, about: `${question} ${box.text}`.slice(0, 2000), links }] : []
   })
 }
 
@@ -45,6 +46,8 @@ export function Checker() {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [results, setResults] = useState<Record<string, CheckResult>>({})
   const [busy, setBusy] = useState(false)
+  const [leftOut, setLeftOut] = useState<string[]>([])
+  const [example, setExample] = useState<Example | null>(null)
   const [fromSaved, setFromSaved] = useState(false)
   const [error, setError] = useState('')
   const run = useRef(0)
@@ -54,15 +57,17 @@ export function Checker() {
   const filled = boxes.filter((b) => b.text.trim())
   const ready = toRows(boxes, read, question)
   const names = new Set(filled.map((b) => b.name))
+  const unusable = boxes.flatMap((b, i) => (b.text.trim() && !ready.some((r) => r.name === b.name) ? [`${b.name}’s answer has no ${read[i]!.links.length ? 'number' : 'links'}`] : []))
   const problem =
     filled.length < 2 ? 'Paste at least two answers to the same question.'
-    : ready.length < filled.length ? 'One answer has no number we can check.'
-    : ready.some((r) => r.links.length === 0) ? 'One answer has no links. Ask the AI to link every source, then paste again.'
     : names.size < filled.length ? 'Choose a different AI name for each answer.'
+    : ready.length < 2 ? `${unusable.join(', and ')}. We need two answers with a number and links. Ask the AI to link every source, then paste again.`
     : ''
+  const hint = problem || (unusable.length ? `${unusable.join(', and ')}, so we will leave it out.` : '')
 
   const stop = () => {
     run.current++
+    setExample(null)
     setRows(null)
     setBusy(false)
     setError('')
@@ -89,6 +94,7 @@ export function Checker() {
     const id = ++run.current
     setRows(next)
     setResults({})
+    setLeftOut(unusable)
     setFromSaved(false)
     setError('')
     setBusy(true)
@@ -110,6 +116,7 @@ export function Checker() {
 
   function useExample(example: Example) {
     run.current++
+    setExample(example)
     const next = [...example.answers.map((a) => ({ ...a, pick: null }))]
     setBoxes(next)
     setQuestion(example.question)
@@ -120,6 +127,7 @@ export function Checker() {
     if (known && nextRows.every((r) => r.links.every((u) => known[keyOf(r, u)]))) {
       setRows(nextRows)
       setResults(known)
+      setLeftOut([])
       setFromSaved(true)
       showResult()
     } else void start(nextRows)
@@ -161,7 +169,7 @@ export function Checker() {
           <button type="submit" className="primary" disabled={busy || !!problem}>{busy ? 'Checking…' : 'Find the real sources'}</button>
           {boxes.length < 3 && <button type="button" className="plain" onClick={() => setBoxes([...boxes, { name: NAMES.find((n) => !boxes.some((b) => b.name === n))!, text: '', pick: null }])}>Add another answer</button>}
           {filled.length > 0 && <button type="button" className="plain" onClick={() => { stop(); setBoxes(empty()); setQuestion('') }}>Clear</button>}
-          <p className="hint" role="status">{filled.length > 0 ? problem : ''}</p>
+          <p className="hint" role="status">{filled.length > 0 ? hint : ''}</p>
         </div>
         <p className="privacy">We send the links, the number and your pasted text to our checker. Nothing is saved.</p>
       </form>
@@ -169,12 +177,18 @@ export function Checker() {
       {error && <p className="error" role="alert">{error}</p>}
       {rows && (
         <section className="result" ref={resultRef} tabIndex={-1} aria-label="Result">
-          <Result rows={rows} results={results} busy={busy} onPageText={addPageText} />
+          <Result rows={rows} results={results} busy={busy} notes={[...leftOut.map((l) => `${l}, so it is not in this result.`), ...(example?.note ? [example.note] : [])]} onPageText={addPageText} />
           {fromSaved && <p className="saved">Saved check from 29 December 2026. <button type="button" className="link" onClick={() => void start(rows)}>Check it live</button></p>}
         </section>
       )}
     </>
   )
+}
+
+/** Each number once, at the place our own choice or its first mention has it. */
+function choices({ numbers, main }: Answer) {
+  const all = numbers.map((n, i) => ({ n, i }))
+  return all.filter(({ n, i }) => n === main || (n.raw !== main?.raw && all.findIndex((o) => o.n.raw === n.raw) === i)).slice(0, 20)
 }
 
 function AnswerBox({ index, box, answer, onChange }: { index: number; box: Box; answer: Answer; onChange: (next: Partial<Box>) => void }) {
@@ -199,7 +213,7 @@ function AnswerBox({ index, box, answer, onChange }: { index: number; box: Box; 
           {answer.numbers.length > 0 ? (
             <label>Number to check{' '}
               <select value={box.pick ?? Math.max(0, answer.numbers.indexOf(answer.main!))} onChange={(e) => onChange({ pick: Number(e.target.value) })}>
-                {answer.numbers.slice(0, 20).map((n, i) => <option key={i} value={i}>{n.raw} · {n.sentence.length > 60 ? `${n.sentence.slice(0, 60)}…` : n.sentence}</option>)}
+                {choices(answer).map(({ n, i }) => <option key={i} value={i}>{n.raw} · {n.sentence.length > 60 ? `${n.sentence.slice(0, 60)}…` : n.sentence}</option>)}
               </select>
             </label>
           ) : <span className="warn">No number found</span>}
@@ -210,28 +224,33 @@ function AnswerBox({ index, box, answer, onChange }: { index: number; box: Box; 
   )
 }
 
-function Result({ rows, results, busy, onPageText }: { rows: Row[]; results: Record<string, CheckResult>; busy: boolean; onPageText: (row: Row, url: string, text: string) => Promise<boolean> }) {
+function Result({ rows, results, busy, notes, onPageText }: { rows: Row[]; results: Record<string, CheckResult>; busy: boolean; notes: string[]; onPageText: (row: Row, url: string, text: string) => Promise<boolean> }) {
   const [copied, setCopied] = useState(false)
   const checked = rows.map((r) => ({ name: r.name, traces: r.links.flatMap((u) => results[keyOf(r, u)] ?? []) }))
   const total = rows.reduce((n, r) => n + r.links.length, 0)
   const done = checked.reduce((n, r) => n + r.traces.length, 0)
   const verdict = judge(checked)
-  const { headline, detail } = summarise(verdict, rows.every((r) => sameNumber(r.number, rows[0]!.number)))
+  const { headline, detail } = summarise(verdict, rows.every((r) => sameNumber(r.number, rows[0]!.number)), otherNumbers(checked))
 
   if (busy) return <p className="progress" role="status">Opening the pages: {done} of {total} done</p>
   if (done === 0) return null
 
   async function copy() {
-    const lines = checked.flatMap((r) => r.traces.map((t) => `${r.name}: ${t.url} (${LABELS[t.label]}${t.origin ? `, ${t.origin.name}` : ''})`))
-    await navigator.clipboard.writeText([headline, detail, '', ...lines].join('\n'))
+    const lines = checked.flatMap((r) => r.traces.map((t) => `${r.name}: ${t.url} (${tagOf(t).text}${t.origin ? `, ${t.origin.name}` : ''})`))
+    await navigator.clipboard.writeText([headline, detail, ...notes, '', ...lines].join('\n'))
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
+
+  // Links often meet at one page. Its sentence is shown in full the first time only.
+  const shown = new Set<string>()
+  const isNew = (quote: string) => !shown.has(quote) && !!shown.add(quote)
 
   return (
     <>
       <h2 className={`headline ${verdict.kind}`} role="status">{headline}</h2>
       <p className="detail">{detail}</p>
+      {notes.map((n) => <p key={n} className="aside">{n}</p>)}
       <SourceMap rows={rows.map((r, i) => ({ name: r.name, number: r.number.raw, traces: checked[i]!.traces }))} />
       <button type="button" className="plain" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy this result'}</button>
       <h3>The proof, step by step</h3>
@@ -242,7 +261,7 @@ function Result({ rows, results, busy, onPageText }: { rows: Row[]; results: Rec
             <ul>
               {row.links.map((url) => {
                 const t = results[keyOf(row, url)]
-                return t && <Evidence key={url} trace={t} onText={(text) => onPageText(row, url, text)} />
+                return t && <Evidence key={url} trace={t} fresh={t.steps.map((s) => isNew(s.quote))} onText={(text) => onPageText(row, url, text)} />
               })}
             </ul>
           </li>
@@ -252,22 +271,24 @@ function Result({ rows, results, busy, onPageText }: { rows: Row[]; results: Rec
   )
 }
 
-function Evidence({ trace, onText }: { trace: CheckResult; onText: (text: string) => Promise<boolean> }) {
+function Evidence({ trace, fresh, onText }: { trace: CheckResult; fresh: boolean[]; onText: (text: string) => Promise<boolean> }) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   return (
     <li className="evidence">
       <p className="where">
-        <span className={`tag ${trace.label}`}>{LABELS[trace.label]}</span>
+        <span className={`tag ${tagOf(trace).style}`}>{tagOf(trace).text}</span>
         <a href={trace.url} target="_blank" rel="noopener noreferrer">{site(trace.url)}</a>
         {trace.pasted && <span className="note">from the text you pasted</span>}
       </p>
       <p>{explain(trace)}</p>
-      {trace.steps.map((s) => (
-        <blockquote key={s.url} cite={s.url}>
+      {trace.steps.map((s, i) => fresh[i] ? (
+        <blockquote key={s.url + s.quote} cite={s.url}>
           {s.quote}
-          {trace.steps.length > 1 && <cite> on <a href={s.url} target="_blank" rel="noopener noreferrer">{site(s.url)}</a></cite>}
+          {trace.steps.some((o) => o.url !== s.url) && <cite> on <a href={s.url} target="_blank" rel="noopener noreferrer">{site(s.url)}</a></cite>}
         </blockquote>
+      ) : (
+        <p key={s.url + s.quote} className="note">Same sentence as shown above, on <a href={s.url} target="_blank" rel="noopener noreferrer">{site(s.url)}</a>.</p>
       ))}
       {trace.reason === 'not-opened' && trace.status !== 'unsafe' && (
         <details>
