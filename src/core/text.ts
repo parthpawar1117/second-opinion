@@ -5,8 +5,8 @@ export function blank(text: string, pattern: RegExp): string {
 
 const SENTENCE_END = /[.!?][*_"'”’)\]]*\s+(?=[A-Z"'“‘*[(])|\n+/g
 
-/** The sentence that contains the given span, without Markdown marks. */
-export function sentenceAt(text: string, start: number, end: number): string {
+/** Start and end of the sentence that contains the given span. */
+export function sentenceRange(text: string, start: number, end: number): [number, number] {
   let from = 0
   let to = text.length
   for (const m of text.matchAll(SENTENCE_END)) {
@@ -17,8 +17,13 @@ export function sentenceAt(text: string, start: number, end: number): string {
       break
     }
   }
+  return [from, to]
+}
+
+/** The sentence that contains the given span, without Markdown marks. */
+export function sentenceAt(text: string, start: number, end: number): string {
   return text
-    .slice(from, to)
+    .slice(...sentenceRange(text, start, end))
     .replace(/\*\*|__|`/g, '')
     .replace(/^\s*(?:#{1,6}\s+|[-*•]\s+)+/, '')
     .replace(/\s+/g, ' ')

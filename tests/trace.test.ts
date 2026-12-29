@@ -51,6 +51,10 @@ describe('traceLink', () => {
     const u = 'https://news.example/a'
     expect((await trace(u, '5 million', { [u]: '<p>The WHO estimates 5 million and the World Bank reports 4 million.</p>' })).label).toBe('likely')
   })
+  it('only says likely when different sentences credit different publishers', async () => {
+    const u = 'https://news.example/a'
+    expect(await trace(u, '5 million', { [u]: '<p>The WHO estimates 5 million.</p><p>The World Bank estimates 5 million.</p>' })).toMatchObject({ label: 'likely', reason: 'several-credits' })
+  })
   it('says so when the number is not on the page', async () => {
     const u = 'https://news.example/a'
     expect(await trace(u, '92 million', { [u]: '<p>The WHO says 5 million.</p>' })).toMatchObject({ label: 'unknown', reason: 'number-missing', origin: null })
