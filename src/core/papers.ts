@@ -22,6 +22,8 @@ export function paperId(link: string): PaperId | null {
   }
   const nature = /(?:^|\.)nature\.com$/.test(host) && /^\/articles\/([a-z]*\d[\w-]+)/.exec(path)?.[1]
   if (nature) return { type: 'doi', id: `10.1038/${nature}` }
+  const elife = /(?:^|\.)elifesciences\.org$/.test(host) && /^\/articles\/(\d+)/.exec(path)?.[1]
+  if (elife) return { type: 'doi', id: `10.7554/elife.${elife}` }
   const doi = /\/(10\.\d{4,9}\/[^\s?#]+)/.exec(path)?.[1]
   if (doi) return { type: 'doi', id: doi.replace(/(?:\.pdf|\.full(?:\.pdf)?|\/(?:full|fulltext|abstract|pdf|epdf|html))$/i, '').toLowerCase() }
   const pii = /\bPII(S[\dX()-]+)/.exec(path)?.[1]

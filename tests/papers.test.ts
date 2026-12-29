@@ -10,6 +10,7 @@ describe('paperId', () => {
     ['https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8192251/', { type: 'pmc', id: '8192251' }],
     ['https://journals.sagepub.com/doi/full/10.1177/00197939261456260', { type: 'doi', id: '10.1177/00197939261456260' }],
     ['https://link.springer.com/content/pdf/10.1007/s11573-026-01270-1.pdf', { type: 'doi', id: '10.1007/s11573-026-01270-1' }],
+    ['https://elifesciences.org/articles/54076', { type: 'doi', id: '10.7554/elife.54076' }],
     ['https://www.nature.com/articles/s41586-024-07500-2', { type: 'doi', id: '10.1038/s41586-024-07500-2' }],
     ['https://www.thelancet.com/journals/landia/article/PIIS2213-8587(23)00119-5/fulltext', { type: 'doi', id: '10.1016/s2213-8587(23)00119-5' }],
     ['https://www.thelancet.com/pdfs/journals/lanplh/PIIS2542-5196(20)30298-9.pdf', { type: 'doi', id: '10.1016/s2542-5196(20)30298-9' }],
