@@ -38,3 +38,5 @@ The organisation or paper that **the linked page credits** for the number. Read 
 - A YouTube suggestion under Gemini's last answer was left out, because it was not a source for an answer.
 - Two main numbers were corrected by hand before the run ("45" to 47.4%, "200" to 200 million). They count as mistakes in choosing the number.
 - The real sources were read by the AI assistant that also helped write the code. This is weaker than an independent check.
+- After the code was locked, but before the run, the scorer was changed to accept two names for one source (for example "CAIT" and its full name). The tool itself was not changed.
+- After the fixes, the same links were run again to look for damage. One label was still wrong: an ORF page was traced to "Varatharajan, 2020", while the recorded source is the National Institute of Urban Affairs, whose document cites Varatharajan. This also joined two pairs of answers wrongly.

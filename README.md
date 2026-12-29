@@ -58,7 +58,7 @@ When it said "Proved", it was right 10 times out of 14. My goal, set in advance,
 
 **Practice links looked much better, and that is the lesson.** On 57 links I had used while building, that same code was right 33 times out of 33. A score on your own practice links says very little.
 
-**Since then,** I have changed the code to fix these mistakes. I do not give a new score for the same 42 links, because that would not be fair. The next score needs new questions.
+**Since then,** I have changed the code so these four pages are no longer marked "Proved" for the wrong source. The stricter rule has a cost: some pages it got right before are now only "Likely". I ran the same 42 links again to look for damage. One new label disagrees with my recorded source, and it wrongly joins two pairs of answers. Those links are now practice links, so this is not a new score. The next score needs new questions.
 
 The code that was tested is tagged `hidden-test-code`. The real sources were committed before the run. They were recorded with the help of an AI assistant reading each page, not by an independent person, so please check them: [practice.csv](evaluation/practice.csv), [hidden.csv](evaluation/hidden.csv). Rules: [PLAN.md](evaluation/PLAN.md).
 
