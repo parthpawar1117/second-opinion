@@ -12,7 +12,7 @@ export interface FoundNumber {
 }
 
 const SCALES: Record<string, number> = {
-  thousand: 1e3, k: 1e3, lakh: 1e5, lakhs: 1e5, million: 1e6, mn: 1e6,
+  thousand: 1e3, k: 1e3, m: 1e6, b: 1e9, lakh: 1e5, lakhs: 1e5, million: 1e6, mn: 1e6,
   crore: 1e7, crores: 1e7, cr: 1e7, billion: 1e9, bn: 1e9, trillion: 1e12,
   'lakh crore': 1e12,
 }
@@ -56,7 +56,7 @@ const NOT_NUMBERS: RegExp[] = [
 const NUMBER = new RegExp(
   String.raw`(?<![\w.,])(?:(₹|Rs\.?|INR|US\$|USD|\$|€|£)\s*)?` +
     String.raw`(\d{1,3}(?:,\d{2,3})+|\d+)(\.\d+)?` +
-    String.raw`(?:[\s-]*(lakh crore|thousand|lakhs?|million|mn|crores?|cr|billion|bn|trillion|k)(?![A-Za-z]))?` +
+    String.raw`(?:[\s-]*(lakh crore|thousand|lakhs?|million|mn|crores?|cr|billion|bn|trillion|k|m|b)(?![A-Za-z]))?` +
     String.raw`(?:[\s-]*(percentage points?|pp|%|per ?cent|(?:metric )?ton(?:ne)?s?|kgs?|kilogram(?:me)?s?|ml|millilit(?:er|re)s?|lit(?:er|re)s?|l|hours?|hrs?|h|minutes?|mins?|years?|yrs?)(?![A-Za-z]))?`,
   'gi',
 )
@@ -81,6 +81,8 @@ export function findNumbers(text: string): FoundNumber[] {
     const start = m.index
     let end = start + whole.length
     const next = visible.slice(end, end + 1)
+    // "4.99M" is millions, but "25m" may be metres.
+    if (scaleWord === 'm' || scaleWord === 'b') continue
     if (/[A-Za-z]/.test(next) || found.some((f) => start < f.end)) continue
 
     const plain = Number(digits.replace(/,/g, '') + decimals)
