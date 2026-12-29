@@ -1,4 +1,98 @@
 {
+  "steps": {
+    "47%|https://pubmed.ncbi.nlm.nih.gov/40713949/": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40713949/",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "doi:10.1016/s2468-2667(25)00164-1",
+        "name": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis"
+      },
+      "steps": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40713949/",
+          "quote": "Based on our meta-analyses, compared with 2000 steps per day, 7000 steps per day was associated with a 47% lower risk of all-cause mortality (HR 0·53 [95% CI 0·46-0·60]; I2=36·3; 14 studies), a 25% lower risk of cardiovascular disease incidence (HR 0·75 [0·67-0·85]; I2=38·3%; six studies), a 47% lower risk of cardiovascular disease mortality (HR 0·53 [0·37-0·77]; I2=78·2%; three studies), a non-signific"
+        }
+      ]
+    },
+    "47%|https://www.hindustantimes.com/lifestyle/health/walking-just-7k-steps-daily-can-reduce-risk-of-death-47-lower-cardiovascular-disease-incidence-25-lancet-study-10k-101753334398446.html": {
+      "url": "https://www.hindustantimes.com/lifestyle/health/walking-just-7k-steps-daily-can-reduce-risk-of-death-47-lower-cardiovascular-disease-incidence-25-lancet-study-10k-101753334398446.html",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "doi:10.1016/s2468-2667(25)00164-1",
+        "name": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis"
+      },
+      "steps": [
+        {
+          "url": "https://www.hindustantimes.com/lifestyle/health/walking-just-7k-steps-daily-can-reduce-risk-of-death-47-lower-cardiovascular-disease-incidence-25-lancet-study-10k-101753334398446.html",
+          "quote": "Walking just 7K steps daily can reduce your risk of death by 47%, lower cardiovascular disease incidence by 25%: Study"
+        },
+        {
+          "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext",
+          "quote": "Based on our meta-analyses, compared with 2000 steps per day, 7000 steps per day was associated with a 47% lower risk of all-cause mortality (HR 0·53 [95% CI 0·46-0·60]; I2=36·3; 14 studies), a 25% lower risk of cardiovascular disease incidence (HR 0·75 [0·67-0·85]; I2=38·3%; six studies), a 47% lower risk of cardiovascular disease mortality (HR 0·53 [0·37-0·77]; I2=78·2%; three studies), a non-signific"
+        }
+      ]
+    },
+    "47%|https://www.acc.org/latest-in-cardiology/journal-scans/2025/07/30/13/38/how-many-steps-a-day": {
+      "url": "https://www.acc.org/latest-in-cardiology/journal-scans/2025/07/30/13/38/how-many-steps-a-day",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "doi:10.1016/s2468-2667(25)00164-1",
+        "name": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis"
+      },
+      "steps": [
+        {
+          "url": "https://www.acc.org/latest-in-cardiology/journal-scans/2025/07/30/13/38/how-many-steps-a-day",
+          "quote": "Results showed that, compared with a low-activity lifestyle of 2,000 steps per day, 7,000 steps per day was associated with a 25% lower risk of cardiovascular disease incidence (I2=38.3%; six studies), a 47% lower risk of cardiovascular disease mortality (I2=78.2%; three studies) and a 47% lower risk of all-cause mortality (I2=36.3%; 14 studies)."
+        },
+        {
+          "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext",
+          "quote": "Based on our meta-analyses, compared with 2000 steps per day, 7000 steps per day was associated with a 47% lower risk of all-cause mortality (HR 0·53 [95% CI 0·46-0·60]; I2=36·3; 14 studies), a 25% lower risk of cardiovascular disease incidence (HR 0·75 [0·67-0·85]; I2=38·3%; six studies), a 47% lower risk of cardiovascular disease mortality (HR 0·53 [0·37-0·77]; I2=78·2%; three studies), a non-signific"
+        }
+      ]
+    },
+    "47%|https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext": {
+      "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "doi:10.1016/s2468-2667(25)00164-1",
+        "name": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis"
+      },
+      "steps": [
+        {
+          "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext",
+          "quote": "Based on our meta-analyses, compared with 2000 steps per day, 7000 steps per day was associated with a 47% lower risk of all-cause mortality (HR 0·53 [95% CI 0·46-0·60]; I2=36·3; 14 studies), a 25% lower risk of cardiovascular disease incidence (HR 0·75 [0·67-0·85]; I2=38·3%; six studies), a 47% lower risk of cardiovascular disease mortality (HR 0·53 [0·37-0·77]; I2=78·2%; three studies), a non-signific"
+        }
+      ]
+    },
+    "47%|https://www.sciencedaily.com/releases/2025/07/250726234359.htm": {
+      "url": "https://www.sciencedaily.com/releases/2025/07/250726234359.htm",
+      "label": "proved",
+      "status": "ok",
+      "reason": null,
+      "origin": {
+        "id": "doi:10.1016/s2468-2667(25)00164-1",
+        "name": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis"
+      },
+      "steps": [
+        {
+          "url": "https://www.sciencedaily.com/releases/2025/07/250726234359.htm",
+          "quote": "7000 steps a day cuts death risk by 47%—and that might be all you need"
+        },
+        {
+          "url": "http://dx.doi.org/10.1016/S2468-2667(25)00164-1",
+          "quote": "Based on our meta-analyses, compared with 2000 steps per day, 7000 steps per day was associated with a 47% lower risk of all-cause mortality (HR 0·53 [95% CI 0·46-0·60]; I2=36·3; 14 studies), a 25% lower risk of cardiovascular disease incidence (HR 0·75 [0·67-0·85]; I2=38·3%; six studies), a 47% lower risk of cardiovascular disease mortality (HR 0·53 [0·37-0·77]; I2=78·2%; three studies), a non-signific"
+        }
+      ]
+    }
+  },
   "jobs": {
     "92 million|https://www.weforum.org/publications/the-future-of-jobs-report-2025/2-jobs-outlook": {
       "url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/2-jobs-outlook",
@@ -29,40 +123,6 @@
         {
           "url": "https://jobzonerisk.com/stats/what-jobs-will-ai-replace-by-2030",
           "quote": "By 2030, the World Economic Forum projects 92 million jobs will be displaced by technology — and 170 million new ones created."
-        }
-      ]
-    }
-  },
-  "steps": {
-    "47%|https://pubmed.ncbi.nlm.nih.gov/40713949/": {
-      "url": "https://pubmed.ncbi.nlm.nih.gov/40713949/",
-      "label": "proved",
-      "status": "ok",
-      "reason": null,
-      "origin": {
-        "id": "doi:10.1016/s2468-2667(25)00164-1",
-        "name": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis"
-      },
-      "steps": [
-        {
-          "url": "https://pubmed.ncbi.nlm.nih.gov/40713949/",
-          "quote": "Based on our meta-analyses, compared with 2000 steps per day, 7000 steps per day was associated with a 47% lower risk of all-cause mortality (HR 0·53 [95% CI 0·46-0·60]; I2=36·3; 14 studies), a 25% lower risk of cardiovascular disease incidence (HR 0·75 [0·67-0·85]; I2=38·3%; six studies), a 47% lower risk of cardiovascular disease mortality (HR 0·53 [0·37-0·77]; I2=78·2%; three studies), a non-signific"
-        }
-      ]
-    },
-    "47%|https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext": {
-      "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext",
-      "label": "proved",
-      "status": "ok",
-      "reason": null,
-      "origin": {
-        "id": "doi:10.1016/s2468-2667(25)00164-1",
-        "name": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis"
-      },
-      "steps": [
-        {
-          "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(25)00164-1/fulltext",
-          "quote": "Based on our meta-analyses, compared with 2000 steps per day, 7000 steps per day was associated with a 47% lower risk of all-cause mortality (HR 0·53 [95% CI 0·46-0·60]; I2=36·3; 14 studies), a 25% lower risk of cardiovascular disease incidence (HR 0·75 [0·67-0·85]; I2=38·3%; six studies), a 47% lower risk of cardiovascular disease mortality (HR 0·53 [0·37-0·77]; I2=78·2%; three studies), a non-signific"
         }
       ]
     }

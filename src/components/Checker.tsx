@@ -18,7 +18,8 @@ const MAX_LINKS = 5
 interface Box {
   name: string
   text: string
-  pick: number
+  /** Which number to check. Null means our own choice. */
+  pick: number | null
 }
 interface Row {
   name: string
@@ -26,20 +27,21 @@ interface Row {
   about: string
   links: string[]
 }
-const empty = (): Box[] => NAMES.slice(0, 3).map((name) => ({ name, text: '', pick: 0 }))
+const empty = (): Box[] => NAMES.slice(0, 3).map((name) => ({ name, text: '', pick: null }))
 const keyOf = (row: Row, url: string) => `${row.number.raw}|${url}`
 const saved = savedChecks as unknown as Record<string, Record<string, CheckResult>>
 
-function toRows(boxes: Box[], read: Answer[]): Row[] {
+function toRows(boxes: Box[], read: Answer[], question: string): Row[] {
   return boxes.flatMap((box, i) => {
     const answer = read[i]!
-    const number = answer.numbers[box.pick] ?? answer.main
-    return number ? [{ name: box.name, number, about: box.text.slice(0, 2000), links: answer.links.slice(0, MAX_LINKS).map((l) => l.url) }] : []
+    const number = box.pick === null ? answer.main : answer.numbers[box.pick]
+    return number ? [{ name: box.name, number, about: `${question} ${box.text}`.slice(0, 2000), links: answer.links.slice(0, MAX_LINKS).map((l) => l.url) }] : []
   })
 }
 
 export function Checker() {
   const [boxes, setBoxes] = useState<Box[]>(empty)
+  const [question, setQuestion] = useState('')
   const [rows, setRows] = useState<Row[] | null>(null)
   const [results, setResults] = useState<Record<string, CheckResult>>({})
   const [busy, setBusy] = useState(false)
@@ -48,9 +50,9 @@ export function Checker() {
   const run = useRef(0)
   const resultRef = useRef<HTMLElement>(null)
 
-  const read = useMemo(() => boxes.map((b) => readAnswer(b.text)), [boxes])
+  const read = useMemo(() => boxes.map((b) => readAnswer(b.text, question)), [boxes, question])
   const filled = boxes.filter((b) => b.text.trim())
-  const ready = toRows(boxes, read)
+  const ready = toRows(boxes, read, question)
   const names = new Set(filled.map((b) => b.name))
   const problem =
     filled.length < 2 ? 'Paste at least two answers to the same question.'
@@ -59,12 +61,15 @@ export function Checker() {
     : names.size < filled.length ? 'Choose a different AI name for each answer.'
     : ''
 
-  const change = (i: number, next: Partial<Box>) => {
-    setBoxes((all) => all.map((b, j) => (j === i ? { ...b, ...next } : b)))
+  const stop = () => {
     run.current++
     setRows(null)
     setBusy(false)
     setError('')
+  }
+  const change = (i: number, next: Partial<Box>) => {
+    setBoxes((all) => all.map((b, j) => (j === i ? { ...b, ...next } : b)))
+    stop()
   }
 
   const showResult = () => requestAnimationFrame(() => resultRef.current?.focus())
@@ -105,11 +110,12 @@ export function Checker() {
 
   function useExample(example: Example) {
     run.current++
-    const next = [...example.answers.map((a) => ({ pick: 0, ...a }))]
+    const next = [...example.answers.map((a) => ({ ...a, pick: null }))]
     setBoxes(next)
+    setQuestion(example.question)
     setBusy(false)
     setError('')
-    const nextRows = toRows(next, next.map((b) => readAnswer(b.text)))
+    const nextRows = toRows(next, next.map((b) => readAnswer(b.text, example.question)), example.question)
     const known = saved[example.id]
     if (known && nextRows.every((r) => r.links.every((u) => known[keyOf(r, u)]))) {
       setRows(nextRows)
@@ -143,6 +149,9 @@ export function Checker() {
 
       <form className="answers" onSubmit={(e) => { e.preventDefault(); if (!problem) void start(ready) }}>
         <h2>Paste each AI’s answer to the same question</h2>
+        <label className="question">What did you ask? <span>(optional, but it helps us find the right number)</span>
+          <input type="text" value={question} maxLength={300} onChange={(e) => { setQuestion(e.target.value); stop() }} />
+        </label>
         <div className="boxes">
           {boxes.map((box, i) => (
             <AnswerBox key={i} index={i} box={box} answer={read[i]!} onChange={(next) => change(i, next)} />
@@ -150,8 +159,8 @@ export function Checker() {
         </div>
         <div className="actions">
           <button type="submit" className="primary" disabled={busy || !!problem}>{busy ? 'Checking…' : 'Find the real sources'}</button>
-          {boxes.length < 3 && <button type="button" className="plain" onClick={() => setBoxes([...boxes, { name: NAMES.find((n) => !boxes.some((b) => b.name === n))!, text: '', pick: 0 }])}>Add another answer</button>}
-          {filled.length > 0 && <button type="button" className="plain" onClick={() => { run.current++; setBoxes(empty()); setRows(null); setBusy(false); setError('') }}>Clear</button>}
+          {boxes.length < 3 && <button type="button" className="plain" onClick={() => setBoxes([...boxes, { name: NAMES.find((n) => !boxes.some((b) => b.name === n))!, text: '', pick: null }])}>Add another answer</button>}
+          {filled.length > 0 && <button type="button" className="plain" onClick={() => { stop(); setBoxes(empty()); setQuestion('') }}>Clear</button>}
           <p className="hint" role="status">{filled.length > 0 ? problem : ''}</p>
         </div>
         <p className="privacy">We send the links, the number and your pasted text to our checker. Nothing is saved.</p>
@@ -175,7 +184,7 @@ function AnswerBox({ index, box, answer, onChange }: { index: number; box: Box; 
     if (!text) return
     e.preventDefault()
     const { selectionStart, selectionEnd } = e.currentTarget
-    onChange({ text: box.text.slice(0, selectionStart) + text + box.text.slice(selectionEnd), pick: 0 })
+    onChange({ text: box.text.slice(0, selectionStart) + text + box.text.slice(selectionEnd), pick: null })
   }
   return (
     <div className="box">
@@ -184,12 +193,12 @@ function AnswerBox({ index, box, answer, onChange }: { index: number; box: Box; 
         {NAMES.map((n) => <option key={n}>{n}</option>)}
       </select>
       <label className="sr" htmlFor={id}>Answer from {box.name}</label>
-      <textarea id={id} rows={8} value={box.text} placeholder="Paste the whole answer, with its links" onPaste={paste} onChange={(e) => onChange({ text: e.target.value, pick: 0 })} />
+      <textarea id={id} rows={8} value={box.text} placeholder="Paste the whole answer, with its links" onPaste={paste} onChange={(e) => onChange({ text: e.target.value, pick: null })} />
       {box.text.trim() && (
         <div className="found">
           {answer.numbers.length > 0 ? (
             <label>Number to check{' '}
-              <select value={box.pick} onChange={(e) => onChange({ pick: Number(e.target.value) })}>
+              <select value={box.pick ?? Math.max(0, answer.numbers.indexOf(answer.main!))} onChange={(e) => onChange({ pick: Number(e.target.value) })}>
                 {answer.numbers.slice(0, 20).map((n, i) => <option key={i} value={i}>{n.raw} · {n.sentence.length > 60 ? `${n.sentence.slice(0, 60)}…` : n.sentence}</option>)}
               </select>
             </label>
