@@ -2,6 +2,7 @@ import { creditsIn, type Origin } from './credit'
 import type { Page } from './extract'
 import { findNumbers, sameNumber, type FoundNumber } from './numbers'
 import type { OpenResult, OpenStatus } from './open-page'
+import { paperId } from './papers'
 import { publisherOfSite } from './publishers'
 import { sameSubject, subjectWords } from './subject'
 import { sentenceAt, sentenceRange } from './text'
@@ -40,6 +41,7 @@ const NEARBY_BEFORE = 8
 const NEARBY_AFTER = 3
 /** PDF text can run on for pages. A credit further away than this is not about the number. */
 const REACH = 300
+const MAX_PAPERS = 4
 const BACKGROUND = /^(?:background|context|introduction|importance|objectives?|aims?|purpose)\b/i
 const THE_REPORT_SAID =
   /\b(?:the|this|that)\s+(?:same\s+|latest\s+)?(?:report|study|survey|ministry|agency|bureau|board|department|council|analysis|paper|authors?)(?:\s+(?:has|have|also))*\s+(?:said|says|stated|states|noted|notes|found|finds|show(?:s|ed)|estimate[sd]?|revealed|reveals|added|puts?)\b/i
@@ -128,7 +130,14 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
     if (credits.length === 1) return result('proved', null, credits[0]!, [step(spoken)])
   }
 
-  // 6. A credit close by is a hint, never proof.
+  // 6. The page names a research paper elsewhere, and that paper's own record reports the same number.
+  if (seen.length === 0) {
+    const papers = [...new Set(page.blocks.flatMap((b) => b.links.map((l) => l.url)).filter((u) => paperId(u)))].slice(0, MAX_PAPERS)
+    const traced = (await Promise.all(papers.map((u) => traceLink(u, claim, open, visited)))).filter((t) => t.label === 'proved' && /^(?:doi|pmid):/.test(t.origin?.id ?? ''))
+    if (new Set(traced.map((t) => t.origin!.id)).size === 1) return result('proved', null, traced[0]!.origin, [step(first), ...traced[0]!.steps])
+  }
+
+  // 7. A credit close by is a hint, never proof.
   for (const m of found) {
     const near = creditsAround(page, m.block - NEARBY_BEFORE, m.block + NEARBY_AFTER + 1)
     if (near.length === 1) return result('likely', 'credit-nearby', near[0]!, [step(m)])

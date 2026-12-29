@@ -59,6 +59,9 @@ const NUMBER = new RegExp(
   'gi',
 )
 
+const WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+const WORD_NUMBER = /\b(one|two|three|four|five|six|seven|eight|nine|ten)[\s-]+(lakh crore|lakh|million|crore|billion|trillion)\b/gi
+
 const MINUTES_AFTER_HOURS = /^(?:\s*(?:,|and)?\s*)(\d{1,2})\s*(?:minutes?|mins?|m)(?![A-Za-z])/i
 
 export function findNumbers(text: string): FoundNumber[] {
@@ -94,7 +97,12 @@ export function findNumbers(text: string): FoundNumber[] {
     }
     found.push({ value, step, kind, raw: text.slice(start, end), start, end })
   }
-  return found
+  for (const m of visible.matchAll(WORD_NUMBER)) {
+    const scale = SCALES[m[2]!.toLowerCase()]!
+    const [start, end] = [m.index, m.index + m[0].length]
+    found.push({ value: (WORDS.indexOf(m[1]!.toLowerCase()) + 1) * scale, step: scale, kind: 'count', raw: text.slice(start, end), start, end })
+  }
+  return found.sort((a, b) => a.start - b.start)
 }
 
 /** True when two numbers agree once the more precise one is rounded like the other. */

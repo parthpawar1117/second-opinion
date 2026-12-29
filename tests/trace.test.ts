@@ -104,13 +104,13 @@ describe('traceLink', () => {
   })
   describe('a paper named elsewhere on the page', () => {
     const news = 'https://news.example/a'
-    const paperUrl = 'https://doi.org/10.1/steps'
-    const paper = { id: 'doi:10.1/steps', name: 'Daily steps' }
+    const paperUrl = 'https://doi.org/10.1234/steps'
+    const paper = { id: 'doi:10.1234/steps', name: 'Daily steps' }
     const withPaper = (abstract: string, html: string): Opener => async (url) =>
       url === paperUrl
         ? { status: 'ok', url, finalUrl: url, paper, page: { title: 'Daily steps', siteName: '', blocks: [{ text: abstract, links: [] }] } }
         : { status: 'ok', url, finalUrl: url, page: extractHtml(html, url) }
-    const html = `<p>Walking cuts death risk by 47%.</p><p>More text here.</p><p>Journal reference: <a href="${paperUrl}">10.1/steps</a></p>`
+    const html = `<p>Walking cuts death risk by 47%.</p><p>More text here.</p><p>Journal reference: <a href="${paperUrl}">10.1234/steps</a></p>`
 
     it('is proved when the paper itself reports the number', async () => {
       const r = await traceLink(news, claim('47%'), withPaper('RESULTS: 47% lower risk of death.', html))

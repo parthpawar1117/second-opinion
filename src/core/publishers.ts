@@ -53,6 +53,7 @@ export const PUBLISHERS: Publisher[] = [
   p('iea', 'International Energy Agency', ['IEA'], ['iea.org']),
   p('idf', 'International Diabetes Federation', ['IDF', 'IDF Diabetes Atlas'], ['idf.org', 'diabetesatlas.org']),
   p('ihme', 'Institute for Health Metrics and Evaluation', ['IHME', 'Global Burden of Disease', 'GBD'], ['healthdata.org']),
+  p('soga', 'State of Global Air', ['Health Effects Institute'], ['stateofglobalair.org', 'healtheffects.org']),
   p('lancet-countdown', 'Lancet Countdown', [], ['lancetcountdown.org']),
   p('wgc', 'World Gold Council', ['WGC'], ['gold.org']),
   p('iarc', 'International Agency for Research on Cancer', ['IARC'], ['iarc.who.int', 'iarc.fr']),

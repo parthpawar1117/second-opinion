@@ -1,4 +1,4 @@
-import { findNumbers, type FoundNumber } from './numbers'
+import { findNumbers, sameNumber, type FoundNumber } from './numbers'
 import { blank, sentenceAt } from './text'
 
 export interface AnswerNumber extends FoundNumber {
@@ -60,7 +60,10 @@ function findLinks(text: string): RawLink[] {
   return links
 }
 
-export function readAnswer(text: string): Answer {
+/** Lines that repeat the question, such as a heading above the answer. */
+const QUESTION_LINE = /^.*\?[*_\s]*$/gm
+
+export function readAnswer(text: string, question = ''): Answer {
   const raw = findLinks(text)
   const links: AnswerLink[] = []
   for (const { target, label } of raw) {
@@ -71,8 +74,11 @@ export function readAnswer(text: string): Answer {
   let visible = text
   for (const { start, end } of raw) visible = visible.slice(0, start) + ' '.repeat(end - start) + visible.slice(end)
   // A repeated question is not part of the answer.
-  visible = blank(visible, /^.*\?[*_\s]*$/gm)
+  const asked = findNumbers([question, ...(visible.match(QUESTION_LINE) ?? [])].join('\n'))
+  visible = blank(visible, QUESTION_LINE)
 
   const numbers = findNumbers(visible).map((n) => ({ ...n, sentence: sentenceAt(text, n.start, n.end) }))
-  return { main: numbers[0] ?? null, numbers, links }
+  // "7,000 steps" in the question is not the answer to it.
+  const main = numbers.find((n) => !asked.some((a) => sameNumber(a, n))) ?? numbers[0] ?? null
+  return { main, numbers, links }
 }
