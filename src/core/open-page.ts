@@ -27,7 +27,7 @@ export interface OpenOptions {
 
 const MAX_REDIRECTS = 5
 const MIN_READABLE = 200
-const CHALLENGE = /just a moment|verify(?:ing)? (?:that )?you are (?:a )?human|are you a robot|captcha|access denied|request (?:was |has been )?blocked|enable javascript and cookies/i
+const CHALLENGE = /just a moment|verify(?:ing)? (?:that )?you are (?:a )?human|are you a robot|captcha|access denied|request (?:was |has been )?blocked|pardon our interruption|think you (?:are|were) a bot|enable javascript and cookies/i
 /** Block pages are short. A long article that mentions captchas is not one. */
 const CHALLENGE_MAX = 1500
 

@@ -21,6 +21,7 @@ beforeAll(async () => {
       case '/404': return html(404, 'Gone')
       case '/500': return html(500, 'Oops')
       case '/challenge': return html(200, '<title>Just a moment...</title><p>Verify you are human by completing the action below. This may take a few seconds. Enable JavaScript and cookies to continue.</p>')
+      case '/interrupted': return html(200, '<title>Pardon Our Interruption</title><p>As you were browsing something about your browser made us think you were a bot. There are a few reasons this might happen, such as moving through this website with super-human speed.</p>')
       case '/about-captcha': return html(200, `<p>${'A captcha is a test. '.repeat(120)}</p>`)
       case '/empty': return html(200, '<div id="root"></div>')
       case '/image': return res.writeHead(200, { 'content-type': 'image/png' }).end('x')
@@ -54,6 +55,7 @@ describe('openPage', () => {
   })
   it.each([
     ['/403', 'blocked'], ['/challenge', 'blocked'], ['/404', 'not-found'], ['/500', 'failed'],
+    ['/403', 'blocked'], ['/interrupted', 'blocked'], ['/404', 'not-found'], ['/500', 'failed'],
     ['/empty', 'empty'], ['/image', 'unsupported'], ['/loop', 'failed'],
     ['/to-metadata', 'unsafe'], ['/to-file', 'unsafe'],
   ])('reports %s as %s', async (path, status) => {
