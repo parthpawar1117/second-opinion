@@ -2,6 +2,7 @@ import dns from 'node:dns'
 import type { LookupFunction } from 'node:net'
 import ipaddr from 'ipaddr.js'
 import { Agent, fetch, type Response } from 'undici'
+import type { Origin } from './credit'
 import { extractHtml, extractPdf, type Page } from './extract'
 
 export type OpenStatus =
@@ -12,6 +13,8 @@ export interface OpenResult {
   url: string
   finalUrl: string
   page: Page | null
+  /** Set when the link is a research paper and the page is its official record. */
+  paper?: Origin
 }
 
 export interface OpenOptions {

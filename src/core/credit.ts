@@ -30,7 +30,7 @@ const CREDIT_BEFORE = new RegExp(
 )
 const ONLY_REPEATS = new RegExp(String.raw`(?:cited|quoted|shared|told|tabled|accessed|repeated|reported)\s+(?:by|to)\s+${FILLER}$`, 'i')
 const CREDIT_AFTER = new RegExp(
-  String.raw`^["'”’]?(?:['’]s)?(?:\s*\([^)]{1,20}\))?(?:\s+[\w'’-]+){0,4}?\s+(?:${FIGURES}|said|says|estimated|projects|projected|found|finds|show(?:s|ed)|puts?|reveal(?:s|ed)|categori[sz]ed|counted|counts|recorded|reported|calculated)(?![\w-])`,
+  String.raw`^["'”’]?(?:['’]s)?(?:\s*\([^)]{1,20}\))?(?:\s+[\w'’-]+){0,4}?\s+(?:${FIGURES}|said|says|estimated|expects|expected|predicts|predicted|projects|projected|attributes|attributed|measured|found|finds|show(?:s|ed)|puts?|reveal(?:s|ed)|categori[sz]ed|counted|counts|recorded|reported|calculated)(?![\w-])`,
   'i',
 )
 

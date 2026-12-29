@@ -3,7 +3,7 @@ export function blank(text: string, pattern: RegExp): string {
   return text.replace(pattern, (m) => m.replace(/[^\n]/g, ' '))
 }
 
-const SENTENCE_END = /[.!?][*_"'”’)\]]*\s+(?=[A-Z"'“‘*[(])|\n+/g
+const SENTENCE_END = /[.!?][*_"'”’)\]]*(?:(?<=[A-Za-z][.!?])\d{1,3})?\s+(?=[A-Z"'“‘*[(])|\n+/g
 
 /** Start and end of the sentence that contains the given span. */
 export function sentenceRange(text: string, start: number, end: number): [number, number] {

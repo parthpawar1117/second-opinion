@@ -28,7 +28,7 @@ export const PUBLISHERS: Publisher[] = [
   p('rbi', 'Reserve Bank of India', ['RBI'], ['rbi.org.in']),
   p('ciphet', 'Central Institute of Post-Harvest Engineering and Technology', ['Central Institute of Post Harvest Engineering and Technology', 'CIPHET'], ['ciphet.icar.gov.in']),
   // India: industry and research
-  p('ey-ficci', 'EY and FICCI', ['FICCI-EY', 'FICCI EY', 'EY-FICCI', 'EY', 'Ernst & Young'], ['ey.com']),
+  p('ey-ficci', 'EY and FICCI', ['FICCI-EY', 'FICCI EY', 'EY-FICCI', 'EY', 'E&Y', 'Ernst & Young'], ['ey.com']),
   p('india-skills', 'India Skills Report', ['Wheebox'], ['wheebox.com']),
   p('aspiring-minds', 'Aspiring Minds', ['National Employability Report'], ['aspiringminds.com']),
   p('nasscom', 'Nasscom', ['NASSCOM'], ['nasscom.in']),

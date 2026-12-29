@@ -3,12 +3,16 @@ import type { Page } from './extract'
 import { findNumbers, sameNumber, type FoundNumber } from './numbers'
 import type { OpenResult, OpenStatus } from './open-page'
 import { publisherOfSite } from './publishers'
+import { sameSubject, subjectWords } from './subject'
 import { sentenceAt, sentenceRange } from './text'
 
 export type Label = 'proved' | 'likely' | 'unknown'
-export type Reason = 'not-opened' | 'number-missing' | 'no-credit' | 'several-credits' | 'credit-nearby'
+export type Reason = 'not-opened' | 'number-missing' | 'no-credit' | 'several-credits' | 'credit-nearby' | 'background'
 export type Opener = (url: string) => Promise<OpenResult>
-export type Claim = Pick<FoundNumber, 'value' | 'step' | 'kind'>
+export type Claim = Pick<FoundNumber, 'value' | 'step' | 'kind'> & {
+  /** The AI's own words, used to check that a page means the same thing. */
+  about?: string
+}
 
 export interface Step {
   url: string
@@ -34,6 +38,9 @@ interface Match {
 const MAX_HOPS = 2
 const NEARBY_BEFORE = 8
 const NEARBY_AFTER = 3
+/** PDF text can run on for pages. A credit further away than this is not about the number. */
+const REACH = 300
+const BACKGROUND = /^(?:background|context|introduction|importance|objectives?|aims?|purpose)\b/i
 const THE_REPORT_SAID =
   /\b(?:the|this|that)\s+(?:same\s+|latest\s+)?(?:report|study|survey|ministry|agency|bureau|board|department|council|analysis|paper|authors?)(?:\s+(?:has|have|also))*\s+(?:said|says|stated|states|noted|notes|found|finds|show(?:s|ed)|estimate[sd]?|revealed|reveals|added|puts?)\b/i
 
@@ -45,16 +52,23 @@ function matches(claim: Claim, n: FoundNumber): boolean {
 }
 
 function findClaim(claim: Claim, page: Page): Match[] {
+  const about = subjectWords(claim.about ?? '')
   return page.blocks.flatMap((block, index) =>
     findNumbers(block.text)
       .filter((n) => matches(claim, n))
       .map((n) => {
-        const [from, to] = sentenceRange(block.text, n.start, n.end)
+        const range = sentenceRange(block.text, n.start, n.end)
+        const from = Math.max(range[0], n.start - REACH)
+        const to = Math.min(range[1], n.end + REACH)
         return {
           block: index,
-          quote: sentenceAt(block.text, n.start, n.end),
+          quote: sentenceAt(block.text.slice(from, to), n.start - from, n.end - from),
           links: block.links.filter((l) => l.start >= from && l.start < to).map((l) => l.url),
         }
+      })
+      .filter((m) => {
+        const near = page.blocks.slice(Math.max(0, index - 3), index).map((b) => b.text.slice(-REACH))
+        return sameSubject(about, m.quote, [page.title, ...near, m.quote].join(' '))
       }),
   )
 }
@@ -68,7 +82,7 @@ function creditsAround(page: Page, from: number, to: number): Origin[] {
 
 /** Works out who produced a number, starting from one link. It proves the answer from page text or says it cannot. */
 export async function traceLink(url: string, claim: Claim, open: Opener, seen: readonly string[] = []): Promise<Trace> {
-  const { status, page, finalUrl } = await open(url)
+  const { status, page, finalUrl, paper } = await open(url)
   const result = (label: Label, reason: Reason | null, origin: Origin | null, steps: Step[]): Trace => ({ url, label, status, reason, origin, steps })
   if (!page) return result('unknown', 'not-opened', null, [])
 
@@ -84,11 +98,17 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   if (named && names.size === 1) return result('proved', null, named.credits[0]!, [step(named.m)])
   if (named) return result('likely', 'several-credits', named.credits[0]!, [step(named.m)])
 
-  // 2. The page belongs to the publisher and credits nobody else for the number.
+  // 2. A paper's own abstract reports it. Its background section repeats earlier work.
+  if (paper) {
+    const finding = found.find((m) => !BACKGROUND.test(page.blocks[m.block]!.text))
+    return finding ? result('proved', null, paper, [step(finding)]) : result('likely', 'background', paper, [step(first)])
+  }
+
+  // 3. The page belongs to the publisher and credits nobody else for the number.
   const owner = publisherOfSite(finalUrl)
   if (owner) return result('proved', null, { id: owner.id, name: owner.name }, [step(first)])
 
-  // 3. The sentence links to a page that has the same number and a proved source.
+  // 4. The sentence links to a page that has the same number and a proved source.
   const visited = [...seen, url, finalUrl]
   if (seen.length < MAX_HOPS * 2)
     for (const m of found)
@@ -98,14 +118,14 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
         if (next.label === 'proved') return result('proved', null, next.origin, [step(m), ...next.steps])
       }
 
-  // 4. "The report said", on a page that has credited only one publisher so far.
+  // 5. "The report said", on a page that has credited only one publisher so far.
   const spoken = found.find((m) => THE_REPORT_SAID.test(m.quote))
   if (spoken) {
     const credits = creditsAround(page, 0, spoken.block + 1)
     if (credits.length === 1) return result('proved', null, credits[0]!, [step(spoken)])
   }
 
-  // 5. A credit close by is a hint, never proof.
+  // 6. A credit close by is a hint, never proof.
   for (const m of found) {
     const near = creditsAround(page, m.block - NEARBY_BEFORE, m.block + NEARBY_AFTER + 1)
     if (near.length === 1) return result('likely', 'credit-nearby', near[0]!, [step(m)])
