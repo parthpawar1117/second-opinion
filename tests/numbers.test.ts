@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { findNumbers, sameNumber } from '../src/core/numbers'
+
+const first = (text: string) => findNumbers(text)[0]
+
+describe('findNumbers', () => {
+  it.each([
+    ['1,84,769 deaths', 184769, 'count'],
+    ['184,769 deaths', 184769, 'count'],
+    ['about 1.85 lakh a year', 185000, 'count'],
+    ['17.63 lakh tonnes', 1763000, 'mass'],
+    ['1,763,291 tonnes', 1763291, 'mass'],
+    ['4.14 million tonnes', 4140000, 'mass'],
+    ['89.8 million adults', 89800000, 'count'],
+    ['8.98 crore Indian adults', 89800000, 'count'],
+    ['₹22,495 crore', 224950000000, 'money:INR'],
+    ['Rs. 22,495 crore', 224950000000, 'money:INR'],
+    ['$14 billion', 14000000000, 'money:USD'],
+    ['about 36.1% of women', 36.1, 'percent'],
+    ['3.2 per cent', 3.2, 'percent'],
+    ['0.002 mL', 0.002, 'volume'],
+    ['0.002 millilitres of water', 0.002, 'volume'],
+    ['0.002ml of direct water', 0.002, 'volume'],
+    ['4.95 hours per day', 297, 'time'],
+    ['8 hours 19 minutes', 499, 'time'],
+    ['8h 19m', 499, 'time'],
+    ['6 h 26 min', 386, 'time'],
+    ['18 minutes less sleep', 18, 'time'],
+  ])('reads %s', (text, value, kind) => {
+    expect(first(text)?.value).toBeCloseTo(value, 6)
+    expect(first(text)?.kind).toBe(kind)
+  })
+
+  it.each([
+    ['a plain year', 'published in 2025 by the ministry'],
+    ['a financial year', 'during FY 2024-25 and 2023–24'],
+    ['a day and month', 'as of 31 January 2026 and January 31, 2026'],
+    ['a name with digits', 'COVID-19, GPT-4 and PM2.5'],
+    ['a list marker', '1. Road deaths\n## 2. Fraud'],
+    ['a citation mark', 'as reported [1] and [23]'],
+    ['an age group', 'women aged 15 and older, ages 18-45, age 15+'],
+  ])('ignores %s', (_name, text) => {
+    expect(findNumbers(text)).toEqual([])
+  })
+
+  it('keeps the exact words and position', () => {
+    const text = 'It was **1,84,769** deaths.'
+    const n = first(text)!
+    expect(n.raw).toBe('1,84,769')
+    expect(text.slice(n.start, n.end)).toBe('1,84,769')
+  })
+})
+
+describe('sameNumber', () => {
+  const same = (a: string, b: string) => sameNumber(first(a)!, first(b)!)
+
+  it('accepts honest rounding', () => {
+    expect(same('1.85 lakh', '1,84,769')).toBe(true)
+    expect(same('4.14 million tonnes', '41,36,188 tonnes')).toBe(true)
+    expect(same('8.98 crore', '89.8 million')).toBe(true)
+    expect(same('4.95 hours', '4 hours 57 minutes')).toBe(true)
+  })
+  it('rejects different numbers', () => {
+    expect(same('4.1 million', '4.2 million')).toBe(false)
+    expect(same('101 million', '89.8 million')).toBe(false)
+    expect(same('92 million', '170 million')).toBe(false)
+  })
+  it('rejects the same digits with a different meaning', () => {
+    expect(same('40%', '40 people')).toBe(false)
+    expect(same('₹500 crore', '$5 billion')).toBe(false)
+  })
+})
