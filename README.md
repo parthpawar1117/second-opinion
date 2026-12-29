@@ -42,21 +42,27 @@ Each link gets one of three labels:
 
 I have no regular users yet. What I have is a test you can run again.
 
-**Practice links (57 real links from AI answers).** The right source for each was written down by reading the page text, apart from the tool's result.
+**Hidden test, 29 December 2026: it did not reach the goal.** I locked the code, collected answers to 12 new questions from three AIs, wrote down the real source of all 42 links, and then ran the tool once.
 
 | Result | Links |
 |---|---|
-| Proved, and right | 33 |
-| **Proved, but wrong** | **0** |
-| Missed: the page shows its source, the tool did not prove it | 10 |
-| Page shows no usable source, and the tool said so | 5 |
-| The page could not be checked by reading either | 9 |
+| Proved, and right | 10 |
+| **Proved, but wrong** | **4** |
+| Missed: the page shows its source, the tool did not prove it | 21 |
+| Page shows no usable source, and the tool said so | 3 |
+| The page could not be checked by reading either | 4 |
 
-No two answers were wrongly joined. Runs differ by a link or so, because websites sometimes do not answer in time. **Do not read this as the final score:** I improved the tool on these same links. The fair test uses new questions that stay hidden until the code is finished. Its rules are already written in [evaluation/PLAN.md](evaluation/PLAN.md), and I will publish the result whatever it is.
+When it said "Proved", it was right 10 times out of 14. My goal, set in advance, was 9 out of 10. One pair of answers was wrongly joined; the goal allowed up to two. It picked the right main number in 34 of 36 answers.
 
-**The mistake this test found.** A gold figure sat on the World Gold Council's own website, so the tool said the Council made it. A small footnote on the number credits *Metals Focus*. The tool now looks for footnotes, and a test keeps it that way.
+**Why it failed.** Three of the four mistakes are the same one: a World Health Organization page reports someone else's study, and the tool credited the WHO because it was their website. The fourth read "Working Group of Experts" as the name of an organisation.
 
-See every link and every miss in [evaluation/results/practice.md](evaluation/results/practice.md).
+**Practice links looked much better, and that is the lesson.** On 57 links I had used while building, it was right 33 times out of 33. A score on your own practice links says very little.
+
+The code that was tested is tagged `hidden-test-code`. The real sources were committed before the run. They were recorded with the help of an AI assistant reading each page, not by an independent person, so please check them: [practice.csv](evaluation/practice.csv), [hidden.csv](evaluation/hidden.csv). Rules: [PLAN.md](evaluation/PLAN.md).
+
+**An earlier mistake, already fixed.** A gold figure sat on the World Gold Council's own website, so the tool said the Council made it. A small footnote on the number credits *Metals Focus*. The tool now looks for footnotes, and a test keeps it that way.
+
+See every link and every miss: [hidden test](evaluation/results/hidden.md), [practice](evaluation/results/practice.md).
 
 ## How is this different?
 
@@ -79,7 +85,7 @@ You need Node.js 22 or newer.
 ```bash
 npm install
 npm run dev        # then open http://localhost:3000
-npm test           # 186 tests, no internet needed
+npm test           # 187 tests, no internet needed
 npm run evaluate   # checks the 57 practice links on the live web
 ```
 

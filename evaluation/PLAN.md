@@ -30,3 +30,11 @@ The organisation or paper that **the linked page credits** for the number. Read 
 4. **Main number:** how often the tool picked the right number without help.
 
 **Goal set in advance:** no more than 2 wrong joins, and at least 9 of every 10 "Proved" labels right. If it fails, the README will say it failed.
+
+## Notes on the hidden test
+
+- 12 questions, 42 links: ChatGPT 15, Gemini 15, Perplexity 12.
+- The first Gemini and Perplexity answers were replies to an older chat, so the same 12 questions were asked again in new chats. Gemini failed once and was asked to try again.
+- A YouTube suggestion under Gemini's last answer was left out, because it was not a source for an answer.
+- Two main numbers were corrected by hand before the run ("45" to 47.4%, "200" to 200 million). They count as mistakes in choosing the number.
+- The real sources were read by the AI assistant that also helped write the code. This is weaker than an independent check.
