@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { creditsIn } from '../src/core/credit'
+
+const ids = (s: string) => creditsIn(s).map((c) => c.id)
+
+describe('creditsIn', () => {
+  it.each([
+    ['According to the Ministry of Road Transport and Highways (MoRTH), 1,84,769 people died.', ['morth']],
+    ['By 2030, the World Economic Forum projects 92 million jobs will be displaced.', ['wef']],
+    ["The WEF's Future of Jobs 2025 estimates 92 million jobs displaced.", ['wef']],
+    ["The 'Road Accidents in India 2025' report showed 1,84,769 deaths.", ['morth']],
+    ['As per the MCA, 6,789 recognised startups are categorized as closed.', ['mca']],
+    ['OpenAI has revealed that a typical query uses 0.002ml of water.', ['openai']],
+    ['Losses were ₹55,000 crore, according to National Crime Records Bureau data cited by Union Minister for Electronics & Information Technology.', ['ncrb']],
+    ['Tigers number 3,167, a survey by the National Tiger Conservation Authority found.', ['ntca']],
+    ['Data centres use 1.5% of electricity (Source: IEA).', ['iea']],
+  ])('reads %s', (sentence, expected) => expect(ids(sentence)).toEqual(expected))
+
+  it('names a publisher it has never heard of', () => {
+    const [c] = creditsIn('A study by the Prosus Growth Centre finds that 67 per cent are active.')
+    expect(c).toMatchObject({ id: 'name:prosus growth centre', name: 'Prosus Growth Centre' })
+  })
+  it('returns both when two are credited', () => {
+    expect(ids('The WHO estimates 5 million and the World Bank reports 4 million.')).toEqual(['who', 'world-bank'])
+  })
+  it.each([
+    'India recorded 1,84,769 road deaths in 2025.',
+    'The ministry said 1,84,769 people died.',
+    'In New Delhi officials reported 506 deaths a day.',
+    'Two-wheeler riders told us who they were.',
+    'Many people use OpenAI tools on 5 devices.',
+    'The United States reported 40,000 deaths.',
+  ])('finds no publisher in: %s', (sentence) => expect(ids(sentence)).toEqual([]))
+})
