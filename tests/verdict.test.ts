@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { judge, type AiResult } from '../src/core/verdict'
+import { judge, type AiResult, otherNumbers } from '../src/core/verdict'
 import type { Trace } from '../src/core/trace'
 
 const t = (url: string, id: string | null, label: Trace['label'] = id ? 'proved' : 'unknown'): Trace => ({
@@ -26,5 +26,19 @@ describe('judge', () => {
   })
   it('says not enough when an AI gave no usable link', () => {
     expect(judge([ai('A', t('https://a.x/', 'wef')), ai('B')]).kind).toBe('not-enough')
+  })
+})
+
+describe('otherNumbers', () => {
+  const missing = (reason: Trace['reason']): Trace => ({ ...t('https://a.example/', null), reason })
+  it('names an AI only when none of its links back it up', () => {
+    expect(
+      otherNumbers([
+        { name: 'A', traces: [missing('other-number'), missing('other-number')] },
+        { name: 'B', traces: [missing('other-number'), missing('not-opened')] },
+        { name: 'C', traces: [missing('number-missing')] },
+        { name: 'D', traces: [] },
+      ]),
+    ).toEqual(['A'])
   })
 })

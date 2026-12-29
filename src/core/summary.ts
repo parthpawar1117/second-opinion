@@ -5,10 +5,14 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 const named = (s: { id: string; name: string }) => (/^(?:doi|pmid):/.test(s.id) ? `one research paper, “${s.name}”` : s.name)
 
 /** The result in plain words. It never says a number is right or wrong. */
-export function summarise(verdict: Verdict, numbersMatch: boolean): { headline: string; detail: string } {
+export function summarise(verdict: Verdict, numbersMatch: boolean, otherNumber: string[] = []): { headline: string; detail: string } {
   const { kind, ais, websites, sources } = verdict
   const top = sources[0]
-  const differ = numbersMatch ? '' : ' The numbers are not the same, so look at the year and what each one counts.'
+  const mismatch =
+    otherNumber.length === 0 ? ''
+    : otherNumber.length === 1 ? `${otherNumber[0]}’s link gives a different number.`
+    : `${otherNumber.slice(0, -1).join(', ')} and ${otherNumber.at(-1)} link to pages with different numbers.`
+  const differ = `${numbersMatch ? '' : ' The numbers are not the same, so look at the year and what each one counts.'}${mismatch && ` ${mismatch}`}`
 
   if (kind === 'one-source' && top)
     return {
@@ -27,7 +31,7 @@ export function summarise(verdict: Verdict, numbersMatch: boolean): { headline: 
     }
   const proved = new Set(sources.flatMap((s) => s.ais)).size
   return {
-    headline: 'We can’t tell yet.',
-    detail: `We could prove the source for ${proved} of ${count(ais, 'answer')}. Open the steps below to see what stopped us. You can paste the text of a blocked page.`,
+    headline: mismatch || 'We can’t tell yet.',
+    detail: `${mismatch && 'We opened the page and could not find the AI’s number there. '}We could prove the source for ${proved} of ${count(ais, 'answer')}. Open the steps below to see what stopped us. You can paste the text of a blocked page.`,
   }
 }

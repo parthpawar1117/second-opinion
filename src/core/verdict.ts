@@ -16,6 +16,10 @@ export interface Verdict {
 
 const site = (url: string) => new URL(url).hostname.replace(/^www\./, '')
 
+/** AIs whose every link opened and gave a different number. */
+export const otherNumbers = (results: AiResult[]): string[] =>
+  results.filter((r) => r.traces.length > 0 && r.traces.every((t) => t.reason === 'other-number')).map((r) => r.name)
+
 /** Joins answers on proved sources only. A likely source is shown to the person but never counted. */
 export function judge(results: AiResult[]): Verdict {
   const sources = new Map<string, { id: string; name: string; ais: string[] }>()

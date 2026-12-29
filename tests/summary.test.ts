@@ -30,4 +30,18 @@ describe('summarise', () => {
     expect(s.headline).toBe('We can’t tell yet.')
     expect(s.detail).toContain('1 of 3')
   })
+  describe('when every page an AI linked gives another number', () => {
+    const none = v({ kind: 'not-enough', sources: [] })
+    it('leads with that if we have no better result', () => {
+      const s = summarise(none, false, ['ChatGPT'])
+      expect(s.headline).toBe('ChatGPT’s link gives a different number.')
+      expect(s.detail).toContain('We could prove the source for 0 of 3 answers.')
+    })
+    it('names more than one AI', () => expect(summarise(none, false, ['ChatGPT', 'Gemini']).headline).toBe('ChatGPT and Gemini link to pages with different numbers.'))
+    it('adds it to a stronger result', () => {
+      const s = summarise(v({ kind: 'some-share', sources: [{ id: 'wef', name: 'WEF', ais: ['Gemini', 'Perplexity'] }] }), false, ['ChatGPT'])
+      expect(s.headline).toBe('2 of 3 AIs share one source.')
+      expect(s.detail).toContain('ChatGPT’s link gives a different number.')
+    })
+  })
 })
