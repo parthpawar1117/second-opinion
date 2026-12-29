@@ -102,6 +102,28 @@ describe('traceLink', () => {
     expect(await traceLink(u, claim('6%'), open)).toMatchObject({ label: 'proved', origin: paper })
     expect(await traceLink(u, claim('5 million'), open)).toMatchObject({ label: 'likely', reason: 'background' })
   })
+  describe('a paper named elsewhere on the page', () => {
+    const news = 'https://news.example/a'
+    const paperUrl = 'https://doi.org/10.1/steps'
+    const paper = { id: 'doi:10.1/steps', name: 'Daily steps' }
+    const withPaper = (abstract: string, html: string): Opener => async (url) =>
+      url === paperUrl
+        ? { status: 'ok', url, finalUrl: url, paper, page: { title: 'Daily steps', siteName: '', blocks: [{ text: abstract, links: [] }] } }
+        : { status: 'ok', url, finalUrl: url, page: extractHtml(html, url) }
+    const html = `<p>Walking cuts death risk by 47%.</p><p>More text here.</p><p>Journal reference: <a href="${paperUrl}">10.1/steps</a></p>`
+
+    it('is proved when the paper itself reports the number', async () => {
+      const r = await traceLink(news, claim('47%'), withPaper('RESULTS: 47% lower risk of death.', html))
+      expect(r).toMatchObject({ label: 'proved', origin: paper })
+      expect(r.steps).toHaveLength(2)
+    })
+    it('is not proved when the paper does not report it', async () => {
+      expect((await traceLink(news, claim('47%'), withPaper('RESULTS: 12% lower risk.', html))).label).not.toBe('proved')
+    })
+    it('is not proved when the paper only repeats it as background', async () => {
+      expect((await traceLink(news, claim('47%'), withPaper('BACKGROUND: 47% was found before.', html))).label).not.toBe('proved')
+    })
+  })
   it('stops when pages link to each other in a circle', async () => {
     const a = 'https://a.example/', b = 'https://b.example/'
     const r = await trace(a, '92 million', { [a]: `<p>It is <a href="${b}">92 million</a>.</p>`, [b]: `<p>It is <a href="${a}">92 million</a>.</p>` })
