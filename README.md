@@ -42,29 +42,34 @@ Each link gets one of three labels:
 
 I have no regular users yet. What I have is a test you can run again.
 
-**Hidden test, 29 December 2026: it did not reach the goal.** I locked the code, collected answers to 12 new questions from three AIs, wrote down the real source of all 42 links, and then ran the tool once.
+I tested the tool twice on questions it had never seen. **It failed the first test and passed the second.** Each time I locked the code, wrote down the real source of every link, committed that, and then ran the tool once.
 
-| Result | Links |
-|---|---|
-| Proved, and right | 10 |
-| **Proved, but wrong** | **4** |
-| Missed: the page shows its source, the tool did not prove it | 21 |
-| Page shows no usable source, and the tool said so | 3 |
-| The page could not be checked by reading either | 4 |
+| Result | First test | Second test |
+|---|---|---|
+| Links | 42 | 41 |
+| Proved, and right | 10 | 12 |
+| **Proved, but wrong** | **4** | **1** |
+| Missed: the page shows its source, the tool did not prove it | 21 | 21 |
+| Page shows no usable source, and the tool said so | 3 | 3 |
+| The page could not be checked by reading either | 4 | 4 |
+| **Right when it says "Proved"** | **10 of 14** | **12 of 13** |
+| Pairs of answers wrongly joined | 1 | 0 |
 
-When it said "Proved", it was right 10 times out of 14. My goal, set in advance, was 9 out of 10. One pair of answers was wrongly joined; the goal allowed up to two. It picked the right main number in 34 of 36 answers.
+The goal, set before both tests, was at least 9 of every 10 "Proved" labels right and no more than 2 wrong joins.
 
-**Why it failed.** Three of the four mistakes are the same one: a World Health Organization page reports someone else's study, and the tool credited the WHO because it was their website. The fourth read "Working Group of Experts" as the name of an organisation.
+**What this does and does not show.** 13 labels is a small number: one more mistake would have failed the test. The tool is careful, not complete. When a page does show its source, it proves it only about one time in three, and says "Likely" or "Not known" for the rest.
 
-**Practice links looked much better, and that is the lesson.** On 57 links I had used while building, that same code was right 33 times out of 33. A score on your own practice links says very little.
+**What went wrong the first time.** Three of the four mistakes were the same one: a World Health Organization page reports someone else's study, and the tool credited the WHO because it was their website. I fixed that, taught it to read more kinds of credit, and then wrote 12 new questions for the second test.
 
-**Since then,** I have changed the code so these four pages are no longer marked "Proved" for the wrong source. The stricter rule has a cost: some pages it got right before are now only "Likely". I ran the same 42 links again to look for damage. One new label disagrees with my recorded source, and it wrongly joins two pairs of answers. Those links are now practice links, so this is not a new score. The next score needs new questions.
+**What went wrong the second time.** A UNICEF report gives its source in footnote 33. The tool missed the footnote and credited a ministry instead. This is not fixed yet.
 
-The code that was tested is tagged `hidden-test-code`. The real sources were committed before the run. They were recorded with the help of an AI assistant reading each page, not by an independent person, so please check them: [practice.csv](evaluation/practice.csv), [hidden.csv](evaluation/hidden.csv). Rules: [PLAN.md](evaluation/PLAN.md).
+**Practice links always look better.** On 57 links I used while building, every "Proved" label was right. A score on your own practice links says very little.
+
+The tested code is tagged `hidden-test-code` and `hidden-test-2-code`. The real sources were recorded by an AI assistant reading each page, not by an independent person, so please check them: [first test](evaluation/hidden.csv), [second test](evaluation/hidden-2.csv), [practice](evaluation/practice.csv). Rules and notes: [PLAN.md](evaluation/PLAN.md).
 
 **An earlier mistake, already fixed.** A gold figure sat on the World Gold Council's own website, so the tool said the Council made it. A small footnote on the number credits *Metals Focus*. The tool now looks for footnotes, and a test keeps it that way.
 
-See every link and every miss: [hidden test](evaluation/results/hidden.md), [practice](evaluation/results/practice.md).
+See every link and every miss: [first test](evaluation/results/hidden.md), [second test](evaluation/results/hidden-2.md), [practice](evaluation/results/practice.md).
 
 ## How is this different?
 
@@ -87,7 +92,7 @@ You need Node.js 22 or newer.
 ```bash
 npm install
 npm run dev        # then open http://localhost:3000
-npm test           # 198 tests, no internet needed
+npm test           # 209 tests, no internet needed
 npm run evaluate   # checks the 57 practice links on the live web
 ```
 
