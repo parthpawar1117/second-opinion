@@ -128,3 +128,13 @@ Decided in advance:
 - The tool is locked at the tag `hidden-test-4-code`.
 - The question is given to the tool together with each answer, because the live site does this. The first three tests left it out for most answers.
 - The other decisions are the same as for the third test: real sources committed first, one run, and the result published whether it passes or fails.
+
+### Notes on the fourth hidden test
+
+- **Failed.** 11 of 16 "Proved" labels were right. The goal was at least 9 of every 10. No answers were joined wrongly.
+- Two bugs caused all five wrong labels. Four times, a WHO page marked the number with a plain "(1)" that points to another institute, and the tool did not see the mark. Once, "(February 2026)" was read as an author and a year.
+- 46 links: ChatGPT 10, Gemini 12, Perplexity 24. ChatGPT gave no link for questions 4 and 5, and was used without signing in. No link had to be left out.
+- No main number had to be corrected by hand.
+- Four links the tool could not open were read in a normal browser. Five links are not scored: one had a bad security certificate, two did not load, one opens only a library record, and one has many tables that do not settle the source.
+- The real sources were read by the AI assistant that also helped write the code.
+- These links are now practice links.
