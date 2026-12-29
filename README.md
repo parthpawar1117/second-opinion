@@ -56,7 +56,9 @@ When it said "Proved", it was right 10 times out of 14. My goal, set in advance,
 
 **Why it failed.** Three of the four mistakes are the same one: a World Health Organization page reports someone else's study, and the tool credited the WHO because it was their website. The fourth read "Working Group of Experts" as the name of an organisation.
 
-**Practice links looked much better, and that is the lesson.** On 57 links I had used while building, it was right 33 times out of 33. A score on your own practice links says very little.
+**Practice links looked much better, and that is the lesson.** On 57 links I had used while building, that same code was right 33 times out of 33. A score on your own practice links says very little.
+
+**Since then,** I have changed the code to fix these mistakes. I do not give a new score for the same 42 links, because that would not be fair. The next score needs new questions.
 
 The code that was tested is tagged `hidden-test-code`. The real sources were committed before the run. They were recorded with the help of an AI assistant reading each page, not by an independent person, so please check them: [practice.csv](evaluation/practice.csv), [hidden.csv](evaluation/hidden.csv). Rules: [PLAN.md](evaluation/PLAN.md).
 
@@ -85,7 +87,7 @@ You need Node.js 22 or newer.
 ```bash
 npm install
 npm run dev        # then open http://localhost:3000
-npm test           # 187 tests, no internet needed
+npm test           # 198 tests, no internet needed
 npm run evaluate   # checks the 57 practice links on the live web
 ```
 
@@ -116,7 +118,7 @@ Built with TypeScript, Next.js and React.
 - **Many pages cannot be read.** Some sites block tools, and some load their numbers later. You will see "Not known" often.
 - **It checks one number at a time,** not every claim in an answer.
 - **It misses sources** named far from the number, or in ways its rules do not know.
-- **It is best at Indian and global statistics in English.** It knows 56 publishers by name. Others work only when the page spells them out clearly.
+- **It is best at Indian and global statistics in English.** It knows 90 publishers by name. Others work only when the page spells them out clearly.
 - **One source does not mean wrong,** and different sources do not mean right. It never tells you what is true.
 - Two reports can share the same data underneath. The tool stops at the publisher the page credits.
 
