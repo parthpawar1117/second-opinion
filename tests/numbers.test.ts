@@ -122,3 +122,12 @@ describe('a range', () => {
     expect(findNumbers('from 40 to 3 million').map((n) => n.value)).toEqual([40, 3e6])
   })
 })
+
+describe('M and B', () => {
+  it('mean million and billion when they are capitals', () => {
+    expect(findNumbers('a record $4.99M')[0]).toMatchObject({ value: 4_990_000, kind: 'money:USD' })
+    expect(findNumbers('$1.2B lost')[0]).toMatchObject({ value: 1.2e9, kind: 'money:USD' })
+    expect(findNumbers('a 25M rise')[0]).toMatchObject({ value: 25e6, kind: 'count' })
+  })
+  it('are not read from small letters, which can mean metres', () => expect(findNumbers('a 25m pool')).toEqual([]))
+})
