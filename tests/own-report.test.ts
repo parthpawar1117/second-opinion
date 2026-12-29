@@ -38,20 +38,9 @@ describe("a site's own report", () => {
   })
 })
 
-describe("a site's own sum", () => {
-  const page = (text: string) => `<title>How we sleep | Sleep in Data</title><p>${text}</p>`
-  const site = 'https://sleepindata.org/b'
-  it('is the source when the writer says they worked it out', async () => {
-    expect(await trace(site, '2.5%', page('I’ve calculated the share using public records. In 2019, naps were 2.5% of all sleep.'))).toMatchObject({ label: 'proved', origin: { name: 'Sleep in Data' } })
-    expect(await trace(site, '2.5%', page('By our own estimates, naps are 2.5% of all sleep.'))).toMatchObject({ label: 'proved' })
-  })
-  it('may be described in the paragraph just above', async () => {
-    const text = 'I’ve calculated the share using public records.</p><p>You can see it below. In 2019, naps were 2.5% of all sleep.'
-    expect(await trace(site, '2.5%', page(text))).toMatchObject({ label: 'proved', origin: { name: 'Sleep in Data' } })
-  })
-  it('is not the source when someone else is quoted', async () => {
-    expect((await trace(site, '2.5%', page('“We calculated that naps are 2.5% of all sleep,” said Dr Rao.'))).label).not.toBe('proved')
-  })
+it("does not credit a site for someone else's number inside its own sum", async () => {
+  const html = '<p>Zentrix explains.</p><p>Our calculation: 48% of 376 billion messages is 180 billion.</p>'
+  expect((await trace(u, '48%', html)).label).not.toBe('proved')
 })
 
 it('does not count a number that a speaker mentions in a speech', async () => {
@@ -80,4 +69,59 @@ describe('money written without its sign', () => {
   it('is not matched when no currency is near', async () => {
     expect((await trace('https://x.example/a', '$4.99 million', '<h2>4.99M</h2><p>People visited the site.</p>')).reason).toBe('number-missing')
   })
+})
+
+describe('a plain reference mark on the number', () => {
+  const u = 'https://www.who.int/x'
+  const refs = '<p>References</p><p>(1) Yung N. Sleep around the world. 2021.</p>'
+  it.each([
+    ['in round brackets', 'Approximately 322 million people in the world have a sleep disorder (1).'],
+    ['in square brackets', 'Approximately 322 million people [12] have a sleep disorder.'],
+    ['with several numbers', 'Approximately 322 million people have a sleep disorder (1, 3–5).'],
+  ])('may name someone else, so the site is not credited: %s', async (_, text) => {
+    expect(await trace(u, '322 million', `<p>${text}</p>${refs}`)).toMatchObject({ label: 'likely', reason: 'footnote' })
+  })
+  it.each([
+    ['another number in brackets', 'Approximately 322 million people (4%) have a sleep disorder.'],
+    ['a year in brackets', 'Approximately 322 million people have a sleep disorder (2023).'],
+    ['a mark that comes before the number', 'After earlier work (1), we count 322 million people.'],
+  ])('is not the same as %s', async (_, text) => {
+    expect(await trace(u, '322 million', `<p>${text}</p>`)).toMatchObject({ label: 'proved', origin: { id: 'who' } })
+  })
+})
+
+describe('a reference list', () => {
+  const u = 'https://www.who.int/x'
+  const page = (sentence: string, list: string) => `<p>${sentence}</p><h2>References</h2>${list}`
+  const said = 'Approximately 322 million people in the world have a sleep disorder (1). Women report it more often (2).'
+  const ihme = '2023 Global Burden of Disease [online database]. Seattle: Institute for Health Metrics and Evaluation; 2024.'
+  it('names the source when the mark leads to one known publisher', async () => {
+    for (const list of [`<p>(1) ${ihme}</p><p>(2) Yung N. Sleep. 2021.</p>`, `<p>1. ${ihme}</p><p>2. Yung N. Sleep. 2021.</p>`]) {
+      const r = await trace(u, '322 million', page(said, list))
+      expect(r).toMatchObject({ label: 'proved', origin: { id: 'ihme' } })
+      expect(r.steps[0]!.quote).toContain('Institute for Health Metrics and Evaluation')
+    }
+  })
+  it.each([
+    ['two marks', said.replace('(1)', '(1, 2)'), `<p>1. ${ihme}</p><p>2. Yung N. Sleep. 2021.</p>`],
+    ['a reference with two known publishers', said, `<p>1. ${ihme.replace('Seattle:', 'World Bank and')}</p>`],
+    ['a reference nobody knows', said, '<p>1. Yung N. Sleep. 2021.</p>'],
+    ['no such reference', said, `<p>7. ${ihme}</p>`],
+  ])('proves nothing with %s', async (_, sentence, list) => {
+    expect((await trace(u, '322 million', page(sentence, list))).label).not.toBe('proved')
+  })
+})
+
+it('does not credit a linked paper when the writer worked the number out', async () => {
+  const site = 'https://sleepindata.org/b'
+  const paper = 'https://doi.org/10.1234/naps'
+  const open: Opener = async (url) =>
+    url === paper
+      ? { status: 'ok', url, finalUrl: url, paper: { id: 'doi:10.1234/naps', name: 'Naps' }, page: { title: 'Naps', siteName: '', blocks: [{ text: 'Naps are 2.5% of all sleep.', links: [] }] } }
+      : { status: 'ok', url, finalUrl: url, page: extractHtml(html, url) }
+  let html = `<p>Earlier work is <a href="${paper}">here</a>.</p><p>Some text.</p><p>In 2019, naps were 2.5% of all sleep.</p>`
+  const ask = () => traceLink(site, findNumbers('2.5%')[0]!, open)
+  expect((await ask()).label).toBe('proved')
+  html = html.replace('Some text.', 'I’ve calculated the share from public records.')
+  expect((await ask()).label).not.toBe('proved')
 })

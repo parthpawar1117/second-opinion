@@ -35,16 +35,9 @@ export function ownReport(url: string, text: string): Origin | null {
   return m ? asOrigin(m[1]!) : null
 }
 
-const OWN_SUM = /\b(?:I|[Ww]e)(?:['’]ve|\s+have)?\s+(?:calculated|estimated|computed|worked out)\b|\b[Oo]ur\s+(?:own\s+)?(?:calculations?|estimates?)\b/
-const QUOTED = /["“”]|\b(?:said|says|told)\b/
-
-/** "I've calculated the share": the writer made the number. Someone else's quoted words do not count. */
-export function ownSum(url: string, page: Page, text: string): Origin | null {
-  if (!OWN_SUM.test(text) || QUOTED.test(text)) return null
-  const name = namePattern(url)
-  const written = name && new RegExp(name, 'u').exec([page.siteName, page.title, ...page.blocks.map((b) => b.text)].join('\n'))
-  return written ? asOrigin(written[0]) : null
-}
+/** "I've calculated the share": the writer made the number, so a paper linked on the page did not. */
+export const hasOwnSum = (page: Page): boolean =>
+  page.blocks.some((b) => /\b(?:I|[Ww]e)(?:['’]ve|\s+have)?\s+(?:calculated|computed|worked out)\b|\b[Oo]ur\s+(?:own\s+)?calculations?\b/.test(b.text))
 
 /** A talk repeats figures without saying where they come from. */
 export const isSpeech = (page: Page): boolean =>

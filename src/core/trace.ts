@@ -2,7 +2,7 @@ import { citationIn, creditsIn, namesIn, type Origin } from './credit'
 import type { Page } from './extract'
 import { findNumbers, sameNumber, type FoundNumber } from './numbers'
 import type { OpenResult, OpenStatus } from './open-page'
-import { isSpeech, ownReport, ownSum } from './own'
+import { hasOwnSum, isSpeech, ownReport } from './own'
 import { paperId } from './papers'
 import { PUBLISHERS, publisherOfSite } from './publishers'
 import { sameSubject, subjectWords } from './subject'
@@ -44,6 +44,8 @@ interface Match {
   links: string[]
   /** A footnote mark follows the number. */
   footnote: boolean
+  /** The reference after the number, when there is exactly one: 1 for "322 million people (1)". */
+  reference: number | null
 }
 
 const MAX_HOPS = 2
@@ -55,6 +57,8 @@ const MAX_PAPERS = 4
 const FOOTNOTE = /^[[(]?\d{1,3}[\])]?$/
 /** "control2." is a word with a footnote number that lost its formatting. */
 const WORD_WITH_NOTE = /\p{Ll}{4,}\d{1,2}(?=[\s.,;)]|$)/u
+/** "(1)", "[12]" or "(1, 3–5)", written as plain text. */
+const PLAIN_NOTE = /[([]\d{1,3}(?:\s*[,–-]\s*\d{1,3})*[)\]]/g
 /** Words that show the site is reporting work done by others. */
 const OTHER_WORK = /\b(?:stud(?:y|ies)|authors?|researchers?|scientists?|experts|working group|et al|meta-analys[ie]s|journal)\b/i
 const BACKGROUND = /^(?:background|context|introduction|importance|objectives?|aims?|purpose)\b/i
@@ -104,13 +108,15 @@ function findClaim(claim: Claim, page: Page): Match[] {
         const range = sentenceRange(block.text, n.start, n.end)
         const from = Math.max(range[0], n.start - REACH)
         const to = Math.min(range[1], n.end + REACH)
+        const notes = block.text.slice(n.end, to).match(PLAIN_NOTE) ?? []
         return {
           block: index,
           value: n.value,
           before: block.text.slice(0, from),
           quote: sentenceAt(block.text.slice(from, to), n.start - from, n.end - from),
           links: block.links.filter((l) => l.start >= from && l.start < to).map((l) => l.url),
-          footnote: block.links.some((l) => l.start > n.start && l.start <= to && FOOTNOTE.test(l.text.trim())) || WORD_WITH_NOTE.test(block.text.slice(n.end, to)),
+          footnote: block.links.some((l) => l.start > n.start && l.start <= to && FOOTNOTE.test(l.text.trim())) || notes.length > 0 || WORD_WITH_NOTE.test(block.text.slice(n.end, to)),
+          reference: notes.length === 1 && /^\W\d+\W$/.test(notes[0]!) ? Number(notes[0]!.slice(1, -1)) : null,
         }
       })
       .filter((m) => {
@@ -211,6 +217,16 @@ function sourceUnder(page: Page, m: Match): { origin: Origin; quote: string } | 
   return credits.length === 1 && namesIn(line).length === 1 && !/[;]/.test(line) ? { origin: credits[0]!, quote: `${m.quote} … ${line}` } : null
 }
 
+/** "322 million people (1)", where reference 1 at the end of the page names one known publisher. */
+function referenceCredit(page: Page, m: Match): { origin: Origin; quote: string } | null {
+  const list = page.blocks.map((b) => /^\W*references\W*$/i.test(b.text)).lastIndexOf(true)
+  if (m.reference === null || list < m.block) return null
+  const line = page.blocks.slice(list + 1).map((b) => b.text.trim()).find((t) => new RegExp(`^\\W?${m.reference}[).\\]]\\s`).test(t))
+  const ids = line ? namesIn(line).filter((id) => PUBLISHERS.some((p) => p.id === id)) : []
+  const known = ids.length === 1 ? PUBLISHERS.find((p) => p.id === ids[0]) : undefined
+  return known ? { origin: { id: known.id, name: known.name }, quote: `${m.quote} … ${line!.slice(0, REACH)}` } : null
+}
+
 const RATIO_WORD = /\b(?:ratios?|relative risks?|effect sizes?|[am]?[HOR]R)\b/
 
 /** Studies write "14% higher" as 1.14 and "25% lower" as 0.75. The edges of a margin of error do not count. */
@@ -301,7 +317,7 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   }
 
   for (const m of found) {
-    const table = tableCredit(page, m) ?? sourceUnder(page, m)
+    const table = tableCredit(page, m) ?? sourceUnder(page, m) ?? referenceCredit(page, m)
     if (table) return result('proved', null, table.origin, [{ url: finalUrl, quote: table.quote }])
   }
 
@@ -323,12 +339,6 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
     const own = other ? undefined : found.find((m) => !m.footnote)
     if (own && isSpeech(page)) return result('likely', 'speech', { id: owner.id, name: owner.name }, [step(own)])
     return result(own ? 'proved' : 'likely', own ? null : other ? 'other-work' : 'footnote', { id: owner.id, name: owner.name }, [step(own ?? other ?? first)])
-  }
-
-  for (const m of found) {
-    const above = page.blocks[m.block - 1]?.text.slice(-REACH) ?? ''
-    const own = ownSum(finalUrl, page, `${above} ${m.before.slice(-REACH * 2)}${m.quote}`)
-    if (own) return result('proved', null, own, [{ url: finalUrl, quote: `${m.before.trim().slice(-REACH) || above} ${m.quote}`.trim() }])
   }
 
   // 4. The sentence links to a page that has the same number and a proved source.
@@ -369,7 +379,7 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   }
 
   // 7. The page names a research paper elsewhere.
-  const behind = await linkedPaper()
+  const behind = hasOwnSum(page) ? null : await linkedPaper()
   if (behind) return behind
 
   // 8. The number came from the linked page, so a name near it here is not a hint.

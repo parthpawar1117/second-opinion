@@ -83,6 +83,7 @@ export const PUBLISHERS: Publisher[] = [
   p('ethnologue', 'Ethnologue', ['SIL International'], ['ethnologue.com']),
   p('ibm', 'IBM', ['Cost of a Data Breach Report', 'Cost of a Data Breach']),
   p('imperva', 'Imperva', ['Bad Bot Report']),
+  p('kaspersky', 'Kaspersky', ['Securelist'], ['kaspersky.com', 'securelist.com']),
   p('cloudflare', 'Cloudflare', ['Cloudflare Radar'], ['radar.cloudflare.com']),
   p('oecd', 'Organisation for Economic Co-operation and Development', ['OECD'], ['oecd.org']),
   p('unep', 'UN Environment Programme', ['United Nations Environment Programme', 'UNEP', 'Food Waste Index'], ['unep.org']),
