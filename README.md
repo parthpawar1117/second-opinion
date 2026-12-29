@@ -30,13 +30,14 @@ Anyone who asks a second AI "just to be sure", then has to put the number in an 
 3. It opens each link, finds that number, and reads who the page credits for it.
 4. It shows a map from each AI, to each website, to the source, with the exact sentence as proof.
 
-Each link gets one of three labels:
+Each link gets one of four labels:
 
 | Label | Meaning | Counted? |
 |---|---|---|
 | **Proved** | The page itself ties the number to its source | Yes |
 | **Likely** | A source is named nearby, but not tied to the number | No |
-| **Not known** | Blocked page, missing number, or no source named | No |
+| **Not known** | Blocked page, number not found, or no source named | No |
+| **Different number** | The page was read, the AI's number was not found, and the page gives another number for the same kind of thing. Up to two sentences are shown, so you can judge | No |
 
 **No AI makes the decision.** Fixed rules read the pages, so you can follow every step. There is no API key and no login. The app does not save what you paste.
 
@@ -67,6 +68,8 @@ The goal, set before both tests, was at least 9 of every 10 "Proved" labels righ
 
 **The live site and the tests ran in different places.** Both hidden tests ran on my own computer in India. The live site runs on a server in Mumbai. On the 57 practice links, the two gave nearly the same results. If a site refuses our checker, the tool does not try to get around it. It shows "Not known", and you can paste the page's text instead.
 
+**What changed after the tests.** A friend's review on 29 December led to new rules: "a million" in words, following a linked article before guessing a nearby name, and the "Different number" label. The two test scores above are for the older code. "Different number" has not had a hidden test. It stays off for research papers and very long reports, where the tool may miss a number that is there.
+
 **Practice links always look better.** On 57 links I used while building, every "Proved" label was right. A score on your own practice links says very little.
 
 The tested code is tagged `hidden-test-code` and `hidden-test-2-code`. The real sources were recorded by an AI assistant reading each page, not by an independent person, so please check them: [first test](evaluation/hidden.csv), [second test](evaluation/hidden-2.csv), [practice](evaluation/practice.csv). Rules and notes: [PLAN.md](evaluation/PLAN.md).
@@ -96,7 +99,7 @@ You need Node.js 22 or newer.
 ```bash
 npm install
 npm run dev        # then open http://localhost:3000
-npm test           # 214 tests, no internet needed
+npm test           # 245 tests, no internet needed
 npm run evaluate   # checks the 57 practice links on the live web
 ```
 
@@ -126,8 +129,9 @@ Built with TypeScript, Next.js and React.
 
 - **Many pages cannot be read.** Some sites block tools, and some load their numbers later. You will see "Not known" often.
 - **It checks one number at a time,** not every claim in an answer.
+- **It checks who made a number, not what the number covers.** In the jobs example, 92 million is for every change in the job market, not AI alone.
 - **It misses sources** named far from the number, or in ways its rules do not know.
-- **It is best at Indian and global statistics in English.** It knows 90 publishers by name. Others work only when the page spells them out clearly.
+- **It is best at Indian and global statistics in English.** It knows 91 publishers by name. Others work only when the page spells them out clearly.
 - **One source does not mean wrong,** and different sources do not mean right. It never tells you what is true.
 - Two reports can share the same data underneath. The tool stops at the publisher the page credits.
 
