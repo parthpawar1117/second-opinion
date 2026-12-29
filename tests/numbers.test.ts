@@ -82,3 +82,15 @@ describe('sameNumber with decimals cut off', () => {
   })
   it.each([['37%', '37.9%'], ['5 million', '5.9 million'], ['13,97,955 tonnes', '13,97,956.59 tonnes'], ['1.85 lakh', '1,85,900']])('does not match %s and %s', (a, b) => expect(same(a, b)).toBe(false))
 })
+
+describe('"a million" in words', () => {
+  const same = (a: string, b: string) => findNumbers(b).some((n) => sameNumber(findNumbers(a)[0]!, n))
+  it.each([['1 million', 'A million plastic bottles are bought every minute'], ['1 billion', 'over a billion people'], ['1 crore', 'nearly a crore farmers']])('%s is in "%s"', (a, b) => expect(same(a, b)).toBe(true))
+  it.each([
+    ['1 million', 'half a million people'],
+    ['1 million', 'a quarter of a million people'],
+    ['1 million', 'a million and a half people'],
+    ['1.4 million', 'a million people'],
+    ['1 million', 'one in a million'],
+  ])('%s is not in "%s"', (a, b) => expect(same(a, b)).toBe(false))
+})

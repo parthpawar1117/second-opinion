@@ -61,6 +61,8 @@ const NUMBER = new RegExp(
 
 const WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const WORD_NUMBER = /\b(one|two|three|four|five|six|seven|eight|nine|ten)[\s-]+(lakh crore|lakh|million|crore|billion|trillion)\b/gi
+/** "A million bottles a minute". Not "half a million", "a million and a half" or "one in a million". */
+const A_MILLION = /(?<!\b(?:half|quarter|quarters|third|thirds|tenth|of|in|times)\s)\ban?\s+(lakh|million|crore|billion|trillion)\b(?!\s+and\s+a\b|\s+times\b)/gi
 
 const MINUTES_AFTER_HOURS = /^(?:\s*(?:,|and)?\s*)(\d{1,2})\s*(?:minutes?|mins?|m)(?![A-Za-z])/i
 
@@ -103,6 +105,12 @@ export function findNumbers(text: string): FoundNumber[] {
     const scale = SCALES[m[2]!.toLowerCase()]!
     const [start, end] = [m.index, m.index + m[0].length]
     found.push({ value: (WORDS.indexOf(m[1]!.toLowerCase()) + 1) * scale, step: scale, kind: 'count', raw: text.slice(start, end), start, end })
+  }
+  for (const m of visible.matchAll(A_MILLION)) {
+    const value = SCALES[m[1]!.toLowerCase()]!
+    const [start, end] = [m.index, m.index + m[0].length]
+    // Loosely meant, but "1.4 million" must not match it.
+    found.push({ value, step: value / 10, kind: 'count', raw: text.slice(start, end), start, end })
   }
   return found.sort((a, b) => a.start - b.start)
 }
