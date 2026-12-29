@@ -40,3 +40,28 @@ The organisation or paper that **the linked page credits** for the number. Read 
 - The real sources were read by the AI assistant that also helped write the code. This is weaker than an independent check.
 - After the code was locked, but before the run, the scorer was changed to accept two names for one source (for example "CAIT" and its full name). The tool itself was not changed.
 - After the fixes, the same links were run again to look for damage. One label was still wrong: an ORF page was traced to "Varatharajan, 2020", while the recorded source is the National Institute of Urban Affairs, whose document cites Varatharajan. This also joined two pairs of answers wrongly.
+
+## Second hidden test
+
+Written on 29 December 2026, before any of these questions were asked. The first test failed, the tool was changed, and those 42 links are now practice links. The rules and the goal above stay the same.
+
+Questions, asked in one message in a new chat with each AI:
+
+1. How many tigers are there in India?
+2. What percentage of the world's food is wasted every year?
+3. How many people in India have diabetes?
+4. How many hours a day do Indians spend on their phones?
+5. How much e-waste does India produce every year?
+6. How many children in India are out of school?
+7. How many Indians travel abroad every year?
+8. What percentage of Indian women work or look for work?
+9. How much does sleeping too little raise the risk of type 2 diabetes?
+10. How many electric vehicles are sold in India every year?
+11. How many trees are cut down in the world every year?
+12. What percentage of India's electricity comes from coal?
+
+Decided in advance:
+
+- Links to a site that our browser tool is not allowed to open are left out, never requested, and counted here.
+- The tool is locked at the tag `hidden-test-2-code`.
+- If an AI does not answer, it is asked again once, and that is written down.
