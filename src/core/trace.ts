@@ -32,6 +32,9 @@ export interface Trace {
 
 interface Match {
   block: number
+  value: number
+  /** The paragraph's text before the sentence. */
+  before: string
   quote: string
   links: string[]
   /** A footnote mark follows the number. */
@@ -74,6 +77,8 @@ function findClaim(claim: Claim, page: Page): Match[] {
         const to = Math.min(range[1], n.end + REACH)
         return {
           block: index,
+          value: n.value,
+          before: block.text.slice(0, from),
           quote: sentenceAt(block.text.slice(from, to), n.start - from, n.end - from),
           links: block.links.filter((l) => l.start >= from && l.start < to).map((l) => l.url),
           footnote: block.links.some((l) => l.start > n.start && l.start <= to && FOOTNOTE.test(l.text.trim())) || WORD_WITH_NOTE.test(block.text.slice(n.end, to)),
@@ -108,6 +113,29 @@ function tableCredit(page: Page, m: Match): { origin: Origin; quote: string } | 
   return known ? { origin: credits[0]!, quote: `${sentence} … ${m.quote}` } : null
 }
 
+const knownAs = (name: string) => PUBLISHERS.find((p) => p.name === name || p.aliases.includes(name))
+const SURVEY_DONE = /\b(?:survey|census)\b.*\b(?:was|were|is)\s+(?:conducted|carried out)\b/i
+
+/** "Revenue to grow 6%: Nasscom", or a heading such as "NSS Report No. 587". The page must credit nobody else. */
+function reportCredit(page: Page): Origin | null {
+  const afterColon = /:\s+([^:]+)$/.exec(page.title)?.[1]?.split(/\s*[,|–—]\s*|\s-\s/)[0]?.trim()
+  const heading = page.blocks.slice(0, 5).map((b) => b.text.trim()).filter((t) => t.length <= 200)
+  const reports = PUBLISHERS.filter((p) =>
+    heading.some((t) => p.aliases.some((a) => t.toLowerCase().startsWith(a.toLowerCase()) && (/(?:survey|census)$/i.test(a) || /^\s+(?:report|survey|census)\b/i.test(t.slice(a.length))))),
+  )
+  const about = (afterColon && knownAs(afterColon)) || (reports.length === 1 ? reports[0] : undefined)
+  if (!about || creditsAround(page, 0, page.blocks.length).some((c) => c.id !== about.id)) return null
+  return { id: about.id, name: about.name }
+}
+
+/** "The National Sample Survey was conducted in 2025. … Coverage rose to 47.4%." in one paragraph that names nobody else. */
+function surveyCredit(page: Page, m: Match): Origin | null {
+  const sentence = m.before.split(/(?<=[.!?])\s+(?=[A-Z])/).find((s) => SURVEY_DONE.test(s))
+  const names = sentence ? namesIn(page.blocks[m.block]!.text) : []
+  const known = names.length === 1 ? PUBLISHERS.find((p) => p.id === names[0]) : undefined
+  return known && namesIn(sentence!).length === 1 ? { id: known.id, name: known.name } : null
+}
+
 /** Works out who produced a number, starting from one link. It proves the answer from page text or says it cannot. */
 export async function traceLink(url: string, claim: Claim, open: Opener, seen: readonly string[] = []): Promise<Trace> {
   const { status, page, finalUrl, paper } = await open(url)
@@ -120,9 +148,12 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   const step = (m: Match): Step => ({ url: finalUrl, quote: m.quote })
 
   // 1. The sentence with the number names its source.
-  const credited = found.map((m) => ({ m, credits: creditsIn(m.quote) }))
+  const everyCredit = found.map((m) => ({ m, credits: creditsIn(m.quote) })).filter((c) => c.credits.length > 0)
+  // 37.9% rounds to 38%. If the page credits both, the one written as 38% is the number we want.
+  const exact = everyCredit.filter(({ m }) => Math.abs(m.value - claim.value) <= Math.abs(claim.value) * 1e-9)
+  const credited = exact.length ? exact : everyCredit
   const names = new Set(credited.flatMap((c) => c.credits.map((o) => o.id)))
-  const named = credited.find((c) => c.credits.length > 0)
+  const named = credited[0]
   if (named && names.size === 1) return result('proved', null, named.credits[0]!, [step(named.m)])
   if (named) return result('likely', 'several-credits', named.credits[0]!, [step(named.m)])
 
@@ -140,11 +171,21 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
     if (table) return result('proved', null, table.origin, [{ url: finalUrl, quote: table.quote }])
   }
 
+  // A paper linked on the page, whose own record reports the same number.
+  const linkedPaper = async (): Promise<Trace | null> => {
+    if (seen.length > 0) return null
+    const papers = [...new Set(page.blocks.flatMap((b) => b.links.map((l) => l.url)).filter((u) => paperId(u)))].slice(0, MAX_PAPERS)
+    const traced = (await Promise.all(papers.map((u) => traceLink(u, claim, open, [...seen, url, finalUrl])))).filter((t) => t.label === 'proved' && /^(?:doi|pmid):/.test(t.origin?.id ?? ''))
+    return new Set(traced.map((t) => t.origin!.id)).size === 1 ? result('proved', null, traced[0]!.origin, [step(first), ...traced[0]!.steps]) : null
+  }
+
   // 3. The page belongs to the publisher and credits nobody else for the number.
   const owner = publisherOfSite(finalUrl)
   if (owner) {
     // If any mention of the number points to other work, the site may only be repeating it.
     const other = found.find((m) => OTHER_WORK.test(m.quote))
+    const paperBehind = other && (await linkedPaper())
+    if (paperBehind) return paperBehind
     const own = other ? undefined : found.find((m) => !m.footnote)
     return result(own ? 'proved' : 'likely', own ? null : other ? 'other-work' : 'footnote', { id: owner.id, name: owner.name }, [step(own ?? other ?? first)])
   }
@@ -166,14 +207,19 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
     if (credits.length === 1) return result('proved', null, credits[0]!, [step(spoken)])
   }
 
-  // 6. The page names a research paper elsewhere, and that paper's own record reports the same number.
-  if (seen.length === 0) {
-    const papers = [...new Set(page.blocks.flatMap((b) => b.links.map((l) => l.url)).filter((u) => paperId(u)))].slice(0, MAX_PAPERS)
-    const traced = (await Promise.all(papers.map((u) => traceLink(u, claim, open, visited)))).filter((t) => t.label === 'proved' && /^(?:doi|pmid):/.test(t.origin?.id ?? ''))
-    if (new Set(traced.map((t) => t.origin!.id)).size === 1) return result('proved', null, traced[0]!.origin, [step(first), ...traced[0]!.steps])
+  // 6. The page is about one report, or the paragraph is about one survey.
+  for (const m of found) {
+    const survey = surveyCredit(page, m)
+    if (survey) return result('proved', null, survey, [{ url: finalUrl, quote: `${m.before.trim().slice(-REACH)} ${m.quote}` }])
   }
+  const report = reportCredit(page)
+  if (report) return result('proved', null, report, [step(first)])
 
-  // 7. A credit close by is a hint, never proof.
+  // 7. The page names a research paper elsewhere.
+  const behind = await linkedPaper()
+  if (behind) return behind
+
+  // 8. A credit close by is a hint, never proof.
   for (const m of found) {
     const near = creditsAround(page, m.block - NEARBY_BEFORE, m.block + NEARBY_AFTER + 1)
     if (near.length === 1) return result('likely', 'credit-nearby', near[0]!, [step(m)])

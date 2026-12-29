@@ -43,6 +43,57 @@ describe('traceLink', () => {
       expect(await trace(u, '220 million', { [u]: '<p>Of the estimated 220 million people in India living with hypertension, only 12% have it under control.</p>' })).toMatchObject({ label: 'proved', origin: { id: 'who' } })
     })
   })
+  describe('a page about one published report', () => {
+    const u = 'https://news.example/x'
+    const jobs = '<p>Its president said the total is set to reach 5.95 million this year.</p>'
+    it('trusts a headline that names the source after a colon', async () => {
+      const page = `<title>Tech revenue to grow 6%: Nasscom, ETTech</title><p>Revenue will grow, Nasscom said.</p>${jobs}`
+      expect(await trace(u, '5.95 million', { [u]: page })).toMatchObject({ label: 'proved', origin: { id: 'nasscom' } })
+    })
+    it('does not trust it when the page also credits someone else', async () => {
+      const page = `<title>Tech revenue to grow 6%: Nasscom</title><p>Revenue will grow, Nasscom said.</p><p>According to IDC, sales fell.</p>${jobs}`
+      expect((await trace(u, '5.95 million', { [u]: page })).label).not.toBe('proved')
+    })
+    it('does not trust a headline that only mentions a publisher', async () => {
+      expect((await trace(u, '5.95 million', { [u]: `<title>Nasscom event draws a crowd</title>${jobs}` })).label).not.toBe('proved')
+    })
+    it('trusts a heading that is the name of the report', async () => {
+      const page = '<h1>NSS REPORT NO. 587: Situation of Farm Households</h1><p>Main findings are below.</p><table><tr><td>indebted households</td><td>50.2%</td></tr></table>'
+      expect(await trace(u, '50.2%', { [u]: page })).toMatchObject({ label: 'proved', origin: { id: 'mospi' } })
+    })
+    it('does not trust a heading that is news about a publisher', async () => {
+      expect((await trace(u, '50.2%', { [u]: '<h1>NITI Aayog hosts a meeting</h1><p>About 50.2% of homes are in debt.</p>' })).label).not.toBe('proved')
+    })
+  })
+  describe('a survey described earlier in the same paragraph', () => {
+    const u = 'https://news.example/x'
+    const survey = 'The National Sample Survey (NSS) on health was conducted from January to December 2025.'
+    it('is the source of the numbers that follow', async () => {
+      expect(await trace(u, '47.4%', { [u]: `<p>${survey} In 2018, few were covered. By 2025, coverage rose to 47.4% in villages.</p>` })).toMatchObject({ label: 'proved', origin: { id: 'mospi' } })
+    })
+    it('is not proof when the paragraph names another publisher', async () => {
+      expect((await trace(u, '47.4%', { [u]: `<p>${survey} NITI Aayog has a plan. By 2025, coverage rose to 47.4% in villages.</p>` })).label).not.toBe('proved')
+    })
+  })
+  it('keeps a rounded match that names the only source', async () => {
+    const u = 'https://news.example/x'
+    const page = '<p>About 1.85 lakh people died.</p><p>According to the MoRTH, 1,84,769 people died in 2025.</p>'
+    expect(await trace(u, '1.85 lakh', { [u]: page })).toMatchObject({ label: 'proved', origin: { id: 'morth' } })
+  })
+  it('ignores a rounded match when the page has the exact number', async () => {
+    const u = 'https://news.example/x'
+    const page = '<p>As per the Census of India, cities hold 37.9% of people.</p><p>According to the National Institute of Urban Affairs, the loss was 38% in 2019.</p>'
+    expect(await trace(u, '38%', { [u]: page })).toMatchObject({ label: 'proved', origin: { id: 'niua' } })
+  })
+  it('finds the paper a publisher links to when its page reports a study by others', async () => {
+    const [u, doi] = ['https://www.who.int/x', 'https://doi.org/10.7554/eLife.54076']
+    const open: Opener = async (url) => ({
+      status: 'ok', url, finalUrl: url,
+      page: extractHtml(url === u ? `<p>The authors estimated 58,000 deaths a year.</p><p><a href="${doi}">Read it</a></p>` : '<p>We estimate 58,000 deaths a year.</p>', url),
+      ...(url === u ? {} : { paper: { id: 'doi:10.7554/elife.54076', name: 'Trends in snakebite deaths' } }),
+    })
+    expect(await traceLink(u, claim('58,000'), open)).toMatchObject({ label: 'proved', origin: { id: 'doi:10.7554/elife.54076' } })
+  })
   describe('a citation in brackets', () => {
     const u = 'https://niua.example/x'
     it('names the source of the number before it', async () => {
