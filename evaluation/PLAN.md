@@ -74,3 +74,25 @@ Decided in advance:
 - Six pages the tool could not read properly were read another way (five in a normal browser, one large PDF directly), so they count as missed.
 - The real sources were read by the AI assistant that also helped write the code.
 - 12 of 13 is a pass, but the number is small. These links are now practice links.
+
+## Third hidden test
+
+A friend's review showed that everyday questions often ended in "Not known". The rules were improved using all earlier links and 39 links from 10 new practice questions. This test checks the improved rules on questions nobody has tried on the tool. The goal and the rules are the same as before.
+
+1. How many people in the world go hungry?
+2. How much does one sugary drink a day raise the risk of type 2 diabetes?
+3. What percentage of internet traffic comes from bots?
+4. How many languages are spoken in the world?
+5. What percentage of couples meet online?
+6. How much does the average Indian earn in a month?
+7. How much does a data breach cost a company on average?
+8. What percentage of workers in India have informal jobs?
+9. How many species are threatened with extinction?
+10. What percentage of global CO2 emissions comes from flying?
+
+Decided in advance:
+
+- The tool is locked at the tag `hidden-test-3-code`.
+- The real source of every link is written down and committed before the tool is run on it. The tool is run once.
+- Links to a site that our browser tool is not allowed to open are left out, never requested, and counted here.
+- The result is published whether it passes or fails.
