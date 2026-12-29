@@ -21,7 +21,7 @@ const TRACKING = /^(?:utm_\w+|gclid|fbclid|srsltid|trk)$/i
 export function cleanUrl(input: string): string | null {
   let url: URL
   try {
-    url = new URL(input.trim().replace(/\\([^\w\s])/g, '$1'))
+    url = new URL(input.trim().replace(/\\([^\w\s])/g, '$1').replace(/(?:%20)+$/, ''))
   } catch {
     return null
   }

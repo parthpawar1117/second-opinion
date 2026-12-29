@@ -23,7 +23,7 @@ const LEADING = /^(?:(?:The|A|An|In|By|As|On|At|For|From|This|That|And|But|Accor
 
 const BY = String.raw`(?:by|from|of)`
 const FIGURES = 'reports?|study|studies|survey|data|analysis|estimates?|figures|research|paper|statistics|numbers|projections?|findings'
-const FILLER = String.raw`(?:(?:the|a|an|its|India['’]s|new|latest|recent|annual|Union|government['’]s)\s+|["'“‘])*`
+const FILLER = String.raw`(?:(?:\d+(?:st|nd|rd|th)\s+(?:round|cycle|edition|phase)\s+of|the|a|an|its|India['’]s|new|latest|recent|annual|Union|government['’]s)\s+|["'“‘])*`
 const CREDIT_BEFORE = new RegExp(
   String.raw`(?:according to|as per|based on|citing|sources?\s*:|(?:${FIGURES}|information|released|published|compiled|conducted|collected|prepared|provided|estimated)\s+${BY})\s*${FILLER}$`,
   'i',

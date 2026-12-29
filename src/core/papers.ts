@@ -28,6 +28,9 @@ export function paperId(link: string): PaperId | null {
   return pii ? { type: 'pii', id: pii.replace(/[^\dSX]/g, '') } : null
 }
 
+/** Some records keep every heading inside one paragraph. */
+const HEADING = /(?<=[.!?)]\s+)(?=(?:Background|Introduction|Objectives?|Aims?|Methods?|Materials and Methods|Results|Findings|Discussion|Conclusions?|Interpretation)\s*:)/i
+
 const plain = (xml: string) => {
   let text = ''
   const parser = new Parser({ ontext: (t) => void (text += t) }, { decodeEntities: true })
@@ -50,9 +53,9 @@ export async function openPaper(url: string, get: GetText): Promise<OpenResult |
     if (!title) return null
     const own = (xml.split('<PubmedData>')[1] ?? '').split('<ReferenceList>')[0] ?? ''
     const doi = /<ArticleId IdType="doi">([^<]+)</.exec(own)?.[1]
-    const blocks = [...xml.matchAll(/<AbstractText([^>]*)>([\s\S]*?)<\/AbstractText>/g)].map(([, attributes = '', body = '']) => {
+    const blocks = [...xml.matchAll(/<AbstractText([^>]*)>([\s\S]*?)<\/AbstractText>/g)].flatMap(([, attributes = '', body = '']) => {
       const label = /Label="([^"]*)"/.exec(attributes)?.[1]
-      return { text: (label ? `${label}: ` : '') + plain(body), links: [] }
+      return `${label ? `${label}: ` : ''}${plain(body)}`.split(HEADING).map((text) => ({ text: text.trim(), links: [] }))
     })
     return make({ id: doi ? `doi:${plain(doi).toLowerCase()}` : `pmid:${pmid}`, name: title }, blocks)
   }

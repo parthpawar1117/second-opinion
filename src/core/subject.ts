@@ -17,5 +17,5 @@ const shared = (a: Set<string>, b: Set<string>) => [...a].filter((w) => b.has(w)
 /** Guards against the same digits about something else, such as 40% of women and 40% of cancers. */
 export function sameSubject(about: Set<string>, sentence: string, around: string): boolean {
   if (about.size === 0) return true
-  return shared(about, subjectWords(sentence)) >= Math.min(2, about.size) || shared(about, subjectWords(around)) >= Math.min(3, about.size)
+  return shared(about, subjectWords(sentence)) >= Math.min(2, about.size) || shared(about, subjectWords(around)) >= Math.min(3, Math.max(1, about.size - 1))
 }

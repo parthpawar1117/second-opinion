@@ -47,12 +47,15 @@ const THE_REPORT_SAID =
 /** Tables often leave the unit in the heading, so a long exact number may match without one. */
 function matches(claim: Claim, n: FoundNumber): boolean {
   if (sameNumber(claim, n)) return true
-  const exact = n.kind === 'count' && n.step === 1 && n.value >= 10_000
+  const exact = n.kind === 'count' && n.step <= 1 && n.value >= 10_000
   return exact && ['mass', 'volume'].includes(claim.kind) && sameNumber({ ...claim, kind: 'count' }, n)
 }
 
 function findClaim(claim: Claim, page: Page): Match[] {
-  const about = subjectWords(claim.about ?? '')
+  // Four or more exact digits do not turn up by chance, so only rounder numbers need the subject check.
+  const digits = Math.round(claim.value / claim.step).toString().replace(/0+$/, '').length
+  const about = digits >= 4 ? new Set<string>() : subjectWords(claim.about ?? '')
+  const topic = [page.title, ...page.blocks.slice(0, 5).map((b) => b.text.slice(0, REACH))]
   return page.blocks.flatMap((block, index) =>
     findNumbers(block.text)
       .filter((n) => matches(claim, n))
@@ -67,8 +70,8 @@ function findClaim(claim: Claim, page: Page): Match[] {
         }
       })
       .filter((m) => {
-        const near = page.blocks.slice(Math.max(0, index - 3), index).map((b) => b.text.slice(-REACH))
-        return sameSubject(about, m.quote, [page.title, ...near, m.quote].join(' '))
+        const near = page.blocks.slice(Math.max(0, index - NEARBY_BEFORE), index).map((b) => b.text.slice(-REACH))
+        return sameSubject(about, m.quote, [...topic, ...near, m.quote].join(' '))
       }),
   )
 }
