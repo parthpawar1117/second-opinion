@@ -1,0 +1,26 @@
+{
+  "name": "second-opinion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows when several AI answers are really repeating one source.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "ipaddr.js": "^2.5.0",
+    "undici": "^8.14.1",
+    "unpdf": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "5.9",
+    "vitest": "^5.1.2"
+  }
+}
