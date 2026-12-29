@@ -70,7 +70,9 @@ summary { cursor: pointer; text-decoration: underline; text-underline-offset: .1
 .notes { margin-top: 4rem; display: grid; gap: 1rem; max-width: 46rem; } dl { margin: 0; display: grid; gap: .7rem; } dl div { display: grid; grid-template-columns: 6.5rem 1fr; gap: .75rem; } dd { margin: 0; }
 
 @media (max-width: 34rem) {
-  .node { font-size: .84rem; padding: .3rem .4rem; } .node small { font-size: .8rem; } .heads { font-size: .82rem; align-items: end; }
+  .lanes { grid-template-columns: 5.1rem 1.1rem minmax(0, 1.15fr) 1.1rem minmax(0, 1fr); }
+  .heads { grid-template-columns: 5.1rem minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 1.1rem; }
+  .node { font-size: .8rem; padding: .3rem .35rem; } .node span { -webkit-line-clamp: 3; } .node small { font-size: .8rem; } .heads { font-size: .82rem; align-items: end; }
   dl div { grid-template-columns: 1fr; gap: .2rem; } .actions .primary { width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
