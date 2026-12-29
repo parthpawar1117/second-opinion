@@ -1,9 +1,9 @@
-import { creditsIn, type Origin } from './credit'
+import { creditsIn, namesIn, type Origin } from './credit'
 import type { Page } from './extract'
 import { findNumbers, sameNumber, type FoundNumber } from './numbers'
 import type { OpenResult, OpenStatus } from './open-page'
 import { paperId } from './papers'
-import { publisherOfSite } from './publishers'
+import { PUBLISHERS, publisherOfSite } from './publishers'
 import { sameSubject, subjectWords } from './subject'
 import { sentenceAt, sentenceRange } from './text'
 
@@ -72,7 +72,7 @@ function findClaim(claim: Claim, page: Page): Match[] {
           block: index,
           quote: sentenceAt(block.text.slice(from, to), n.start - from, n.end - from),
           links: block.links.filter((l) => l.start >= from && l.start < to).map((l) => l.url),
-          footnote: block.links.some((l) => l.start >= n.end && l.start <= to && FOOTNOTE.test(l.text.trim())),
+          footnote: block.links.some((l) => l.start > n.start && l.start <= to && FOOTNOTE.test(l.text.trim())),
         }
       })
       .filter((m) => {
@@ -87,6 +87,21 @@ function creditsAround(page: Page, from: number, to: number): Origin[] {
   for (const block of page.blocks.slice(Math.max(0, from), to))
     for (const sentence of block.text.split(/(?<=[.!?])\s+(?=[A-Z"'“‘])/)) for (const c of creditsIn(sentence)) all.set(c.id, c)
   return [...all.values()]
+}
+
+const isRow = (text: string) => text.includes(' | ')
+
+/** "As per the CPCB, the waste generated is given below:" names the source of the table right under it. */
+function tableCredit(page: Page, m: Match): { origin: Origin; quote: string } | null {
+  let above = m.block
+  while (above >= 0 && isRow(page.blocks[above]!.text)) above--
+  const intro = page.blocks[above]?.text
+  if (above === m.block || !intro || !/:\s*$/.test(intro)) return null
+  const sentence = sentenceAt(intro, intro.length - 1, intro.length).slice(-REACH * 2)
+  const credits = creditsIn(sentence)
+  // A second name in the sentence leaves doubt about whose table it is.
+  const known = credits.length === 1 && namesIn(sentence).length === 1 && PUBLISHERS.some((p) => p.id === credits[0]!.id)
+  return known ? { origin: credits[0]!, quote: `${sentence} … ${m.quote}` } : null
 }
 
 /** Works out who produced a number, starting from one link. It proves the answer from page text or says it cannot. */
@@ -111,6 +126,11 @@ export async function traceLink(url: string, claim: Claim, open: Opener, seen: r
   if (paper) {
     const finding = found.find((m) => !BACKGROUND.test(page.blocks[m.block]!.text))
     return finding ? result('proved', null, paper, [step(finding)]) : result('likely', 'background', paper, [step(first)])
+  }
+
+  for (const m of found) {
+    const table = tableCredit(page, m)
+    if (table) return result('proved', null, table.origin, [{ url: finalUrl, quote: table.quote }])
   }
 
   // 3. The page belongs to the publisher and credits nobody else for the number.

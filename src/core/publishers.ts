@@ -21,6 +21,7 @@ export const PUBLISHERS: Publisher[] = [
   p('trai', 'Telecom Regulatory Authority of India', ['TRAI'], ['trai.gov.in']),
   p('ntca', 'National Tiger Conservation Authority', ['NTCA', 'All India Tiger Estimation'], ['ntca.gov.in']),
   p('npci', 'National Payments Corporation of India', ['NPCI'], ['npci.org.in']),
+  p('mea', 'Ministry of External Affairs', ["India's Ministry of External Affairs", 'India’s Ministry of External Affairs'], ['mea.gov.in']),
   p('niti', 'NITI Aayog', [], ['niti.gov.in']),
   p('mospi', 'Ministry of Statistics and Programme Implementation', ['MoSPI', 'MOSPI', 'National Statistical Office', 'NSO', 'Periodic Labour Force Survey', 'PLFS', 'Time Use Survey'], ['mospi.gov.in']),
   p('nfhs', 'National Family Health Survey', ['NFHS', 'NFHS-4', 'NFHS-5', 'NFHS-6'], ['rchiips.org']),

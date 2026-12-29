@@ -29,6 +29,28 @@ describe('traceLink', () => {
     const page = '<p>Households hold up to 25,000 tonnes.<a href="#footnote-3">3</a> It is no surprise.</p><p>3Metals Focus</p>'
     expect(await trace(u, '25,000 tonnes', { [u]: page })).toMatchObject({ label: 'likely', reason: 'footnote' })
   })
+  it('sees a footnote mark that touches the number', async () => {
+    const u = 'https://www.gold.org/x'
+    const page = '<p>An estimated tonnage of gold of up to 25,000.<a href="#footnote-3">3</a> It is no surprise.</p>'
+    expect((await trace(u, '25,000 tonnes', { [u]: page })).label).not.toBe('proved')
+  })
+  describe('a table', () => {
+    const u = 'https://www.pib.gov.in/x'
+    const table = '<table><tr><td>Year</td><td>Plastic waste (TPA)</td></tr><tr><td>2019-20</td><td>3,469,780</td></tr><tr><td>2020-21</td><td>4,126,997</td></tr></table>'
+    it('takes its source from the sentence that introduces it', async () => {
+      const r = await trace(u, '4.1 million tonnes', { [u]: `<p>As per the annual report of the CPCB, the plastic waste generated is given below:</p>${table}` })
+      expect(r).toMatchObject({ label: 'proved', origin: { id: 'cpcb' } })
+      expect(r.steps[0]?.quote).toContain('given below:')
+      expect(r.steps[0]?.quote).toContain('4,126,997')
+    })
+    it('is not proved when that sentence names nobody, or two publishers', async () => {
+      expect((await trace(u, '4.1 million tonnes', { [u]: `<p>As per the CPCB, waste is rising.</p><p>The figures are given below:</p>${table}` })).label).not.toBe('proved')
+      expect((await trace(u, '4.1 million tonnes', { [u]: `<p>According to the CPCB and the World Bank, waste is given below:</p>${table}` })).label).not.toBe('proved')
+    })
+    it('is not proved when other text sits between', async () => {
+      expect((await trace(u, '4.1 million tonnes', { [u]: `<p>As per the CPCB, the rules are given below:</p><p>Bags are banned.</p>${table}` })).label).not.toBe('proved')
+    })
+  })
   it('follows a link in the sentence to the page behind it', async () => {
     const r = await trace('https://news.example/a', '6,789 startups', {
       'https://news.example/a': '<p>Only 6,789 startups were <a href="https://www.pib.gov.in/r?PRID=1">recorded as dissolved</a>.</p>',
@@ -50,7 +72,7 @@ describe('traceLink', () => {
   })
   it('only says likely when the credit is nearby but not tied to the number', async () => {
     const u = 'https://news.example/a'
-    expect(await trace(u, '41,36,188 tonnes', { [u]: '<p>Based on information provided by the CPCB, the data is below:</p><table><tr><td>2022-23</td><td>41,36,188</td></tr></table>' })).toMatchObject({ label: 'likely', origin: { id: 'cpcb' } })
+    expect(await trace(u, '41,36,188 tonnes', { [u]: '<p>Rules changed, based on information provided by the CPCB.</p><p>The data is below:</p><table><tr><td>2022-23</td><td>41,36,188</td></tr></table>' })).toMatchObject({ label: 'likely', origin: { id: 'cpcb' } })
   })
   it('only says likely when one sentence credits two publishers', async () => {
     const u = 'https://news.example/a'

@@ -25,6 +25,8 @@ export function paperId(link: string): PaperId | null {
   const doi = /\/(10\.\d{4,9}\/[^\s?#]+)/.exec(path)?.[1]
   if (doi) return { type: 'doi', id: doi.replace(/(?:\.pdf|\.full(?:\.pdf)?|\/(?:full|fulltext|abstract|pdf|epdf|html))$/i, '').toLowerCase() }
   const pii = /\bPII(S[\dX()-]+)/.exec(path)?.[1]
+  // The Lancet journals build the DOI from this number, so no search is needed.
+  if (pii?.includes('(')) return { type: 'doi', id: `10.1016/${pii.toLowerCase()}` }
   return pii ? { type: 'pii', id: pii.replace(/[^\dSX]/g, '') } : null
 }
 

@@ -11,7 +11,9 @@ describe('paperId', () => {
     ['https://journals.sagepub.com/doi/full/10.1177/00197939261456260', { type: 'doi', id: '10.1177/00197939261456260' }],
     ['https://link.springer.com/content/pdf/10.1007/s11573-026-01270-1.pdf', { type: 'doi', id: '10.1007/s11573-026-01270-1' }],
     ['https://www.nature.com/articles/s41586-024-07500-2', { type: 'doi', id: '10.1038/s41586-024-07500-2' }],
-    ['https://www.thelancet.com/journals/landia/article/PIIS2213-8587(23)00119-5/fulltext', { type: 'pii', id: 'S2213858723001195' }],
+    ['https://www.thelancet.com/journals/landia/article/PIIS2213-8587(23)00119-5/fulltext', { type: 'doi', id: '10.1016/s2213-8587(23)00119-5' }],
+    ['https://www.thelancet.com/pdfs/journals/lanplh/PIIS2542-5196(20)30298-9.pdf', { type: 'doi', id: '10.1016/s2542-5196(20)30298-9' }],
+    ['https://www.sciencedirect.com/science/article/PIIS2213858723001195', { type: 'pii', id: 'S2213858723001195' }],
   ])('reads %s', (url, expected) => expect(paperId(url)).toEqual(expected))
   it('ignores ordinary pages', () => expect(paperId('https://www.who.int/news/2026')).toBeNull())
 })

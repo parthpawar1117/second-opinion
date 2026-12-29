@@ -53,6 +53,9 @@ function mentions(sentence: string): Mention[] {
   return found.sort((a, b) => a.start - b.start)
 }
 
+/** Every organisation this sentence names, credited or not. */
+export const namesIn = (sentence: string): string[] => [...new Set(mentions(sentence).map((m) => m.id))]
+
 /** Publishers this sentence credits. A name that is only mentioned, or only repeats a number, is left out. */
 export function creditsIn(sentence: string): Origin[] {
   const credited: Origin[] = []
